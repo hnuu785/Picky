@@ -1,6 +1,6 @@
-# Picky | Hydrogen과 SO-101으로 인형 뽑기
+# Picky | SO-101으로 인형 뽑기
 
-“버스 하나 뽑아줘”라고 요청하면 Gemini 4 Hydrogen이 위에서 촬영한 장면을 보고 바로 집을지, 방해물을 먼저 옮길지 고른다. MuJoCo가 SO-101의 파지와 배출을 시뮬레이션한다. 장난감은 rigid body(강체)다. 이 실험에서는 봉제인형의 변형과 실물 로봇 연결을 다루지 않는다.
+“버스 하나 뽑아줘”라고 요청하면 Gemini 4 Hydrogen 또는 OpenAI 모델이 위에서 촬영한 장면을 보고 바로 집을지, 방해물을 먼저 옮길지 고른다. MuJoCo가 SO-101의 파지와 배출을 시뮬레이션한다. 장난감은 rigid body(강체)다. 이 실험에서는 봉제인형의 변형과 실물 로봇 연결을 다루지 않는다.
 
 ## 바로 실행하기
 
@@ -14,7 +14,7 @@ mjpython main.py --mode hydrogen --viewer "파란 인형 뽑아줘"
 
 프로젝트 루트의 `.env` 또는 환경 변수에 `GEMINI_API_KEY`가 있어야 한다. 이 명령은 입력 문장과 가상 카메라 이미지 한 장을 Google에 보낸다. 모델은 `gemini-4-hydrogen`으로 지정했다. 공용 `GEMINI_MODEL` 값은 사용하지 않는다. 요청 실패 시 다른 모델이나 고정 좌표로 대체하지 않는다.
 
-창 왼쪽 아래에 Hydrogen이 선택한 점이 표시된다. 실행이 끝나고 영상 저장이 완료되면 `R`로 방금 기록한 동작을 다시 볼 수 있다. 이때 추가 API(응용 프로그램 인터페이스) 호출은 없다. 창을 닫으면 프로그램이 끝난다.
+창 왼쪽 아래에 모델이 선택한 점이 표시된다. 실행이 끝나고 영상 저장이 완료되면 `R`로 방금 기록한 동작을 다시 볼 수 있다. 이때 추가 API(응용 프로그램 인터페이스) 호출은 없다. 창을 닫으면 프로그램이 끝난다.
 
 ## 단계별 확인
 
@@ -33,11 +33,14 @@ mjpython main.py --mode hydrogen --viewer "파란 인형 뽑아줘"
 
 ## Phase 4(4단계) 바로 집을까, 옆으로 치울까?
 
-실험 폴더에서 아래 명령 중 하나를 실행한다. `--policy`의 기본값은 `hydrogen`이다.
+실험 폴더에서 아래 명령 중 하나를 실행한다. `--policy`의 기본값은 `hydrogen`이다. OpenAI를 사용하려면 프로젝트 루트의 `.env`에 `OPENAI_API_KEY`를 설정하거나 실행 환경에서 같은 이름으로 제공한다. OpenAI 실행에는 Google 키가 필요 없다.
 
 ```bash
 # 범고래가 버스 중앙을 덮고 있는 비교 장면
 mjpython main.py --scene rearrange --layout blocked --viewer "버스 하나 뽑아줘"
+
+# 같은 장면에서 OpenAI가 직접 판단
+mjpython main.py --scene rearrange --layout blocked --policy openai --viewer "버스 하나 뽑아줘"
 
 # 같은 물체 구성에서 범고래를 옆에 놓은 비교 장면
 mjpython main.py --scene rearrange --layout clear --viewer "버스 하나 뽑아줘"
@@ -51,22 +54,24 @@ mjpython main.py --scene rearrange --layout blocked --policy combined --viewer "
 
 [layouts.py](layouts.py)의 두 비교 장면은 각각 20개 물체를 사용한다. 목표 버스는 한 대로 제한했다. 범고래가 버스를 가린 경우와 옆에 있는 경우를 비교하기 위한 고정 초기 배치다. `random`에서는 3단계와 같은 무작위 낙하를 사용하며 `--seed`와 `--objects`를 지정할 수 있다.
 
+[openai_agent.py](openai_agent.py)는 [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)에 Responses API로 요청한다. 매번 가상 카메라 이미지 한 장과 요청 문장을 보내며, 방해물 이동에 성공하면 새 이미지와 이동 완료 안내를 포함해 한 번 더 요청한다. 한 번의 실행에서 최대 두 번 과금될 수 있다. `--preview`를 붙이면 외부 요청 없이 초기 배치만 확인한다.
+
 ### 실행 과정
 
-1. [rearrange.py](rearrange.py)의 `run_rearrangement()`가 새 화면과 요청을 [agent.py](agent.py)의 `choose_action()`에 보낸다. 모델에는 배치 이름, 정답 좌표, 물체 식별자, 평가 점수를 전달하지 않는다. 모델은 `pick`, `move_obstacle`, `stop` 중 하나를 선택한다.
+1. [rearrange.py](rearrange.py)의 `run_rearrangement()`가 새 화면과 요청을 선택한 모델의 `choose_action()`에 보낸다. 두 모델은 [agent.py](agent.py)의 동일한 지시문과 응답 검증 규칙을 사용한다. 배치 이름, 정답 좌표, 물체 식별자, 평가 점수는 모델에 전달하지 않는다. 모델은 `pick`, `move_obstacle`, `stop` 중 하나를 선택한다.
 2. 직접 파지 시에는 목표물을 집어 초록색 배출구로 옮긴다. 재배치 시에는 모델이 목표물의 보이는 부분과 방해물의 파지 지점을 각각 선택한다.
 3. [placement.py](placement.py)는 깊이 영상에서 같은 바구니 안에 반경 26 mm 이상의 빈 바닥을 찾는다. 목표 지점과 방해물 지점에서 각각 55 mm 이상 떨어져야 한다. 빈자리가 없으면 멈춘다.
-4. [grasp.py](grasp.py)는 깊이 영상에서 양쪽 손가락의 여유 공간을 검사한다. 같은 파지 축에서 손목 방향을 180도 바꿔 카메라가 벽을 피할 수 있는지도 확인한다. 물체를 옮길 때는 모터 명령과 접촉 물리만 사용한다.
+4. [grasp.py](grasp.py)는 깊이 영상에서 양쪽 손가락의 여유 공간을 검사한다. 아래 물체까지 함께 잡을 위험을 줄이기 위해 방해물을 옮길 때는 표면 아래로 집게를 내리는 깊이를 최대 7 mm로 제한한다. 같은 파지 축에서 손목 방향을 180도 바꿔 카메라가 벽을 피할 수 있는지도 확인한다. 물체를 옮길 때는 모터 명령과 접촉 물리만 사용한다.
 5. [relocation_check.py](relocation_check.py)는 방해물이 35 mm 이상 이동하고 목표물에서 40 mm 이상 떨어졌는지, 두 물체가 여전히 원래 바구니 안에 있고 배출구가 비었는지 검사한다. 방해물은 의도한 빈자리에서 35 mm 이내에 안착해야 한다.
 6. 이동이 검증되면 새 화면에서 목표물을 다시 찾는다. 한 번의 요청에 방해물 이동 한 번과 목표물 파지 한 번만 허용한다. 처음 지목한 물체와 들어 올려 배출한 물체가 같아야 한다. 중간에 다른 물체를 선택하거나 벽에 부딪치면 중단한다.
 
-영상에는 같은 시각의 측면과 상단 화면, 판단에 사용한 정책과 현재 동작이 표시된다. 재배치 전후의 `01_camera.png`, `02_camera.png`와 각각의 선택 지점, 행동 근거, 검증 결과는 같은 실행 폴더에 저장된다. 4단계에서 HTTP 502, 503, 504 오류가 발생하면 한 번 더 요청한다. 최종적으로 응답을 받지 못하면 실행을 중단하고 오류를 기록한다.
+영상에는 같은 시각의 측면과 상단 화면, 판단에 사용한 정책과 현재 동작이 표시된다. 재배치 전후의 `01_camera.png`, `02_camera.png`와 각각의 선택 지점, 행동 근거, 검증 결과는 같은 실행 폴더에 저장된다. Hydrogen은 HTTP 502, 503, 504 오류가 발생하면 한 번 더 요청한다. OpenAI는 자동 재시도를 하지 않는다. 유효한 응답을 받지 못하면 실행을 중단하고 오류를 기록한다.
 
 ### 비교 정책과 해석
 
 [metrics.py](metrics.py)는 같은 자세에서 물체가 단독으로 보이는 면적 대비 현재 보이는 면적을 Visibility(가시성)로 계산한다. Accessibility(접근성)는 물체 중심부의 노출 비율과 두 손가락이 내려갈 공간의 비율을 곱한 값이다. 18개 방향 중 양쪽 공간이 가장 넓은 방향을 사용한다. 바닥이 노출된 픽셀만 빈 공간으로 간주하는 2차원 근사치다.
 
-`hydrogen` 실행에서 이 점수는 사후 분석에만 쓴다. [baselines.py](baselines.py)의 비교 정책은 시뮬레이터의 정답 마스크와 위치를 활용한다. 모델 호출 없이 직접 파지하는 `direct`, 가시성 기준 `visibility`, 접근성 기준 `accessibility`, 결합 점수 기준 `combined`를 선택할 수 있다. 결합 점수는 `0.4 × 가시성 + 0.6 × 접근성`이다. 점수 기반 정책은 0.6 미만일 때 먼저 치울 물체를 찾는다. 가중치와 임계값은 실험용 설정이다. 실제 정책을 구분할 때는 `result.json`의 `policy`와 `model`을 확인한다.
+`hydrogen`과 `openai` 실행에서 이 점수는 사후 분석에만 쓴다. [baselines.py](baselines.py)의 비교 정책은 시뮬레이터의 정답 마스크와 위치를 활용한다. 모델 호출 없이 직접 파지하는 `direct`, 가시성 기준 `visibility`, 접근성 기준 `accessibility`, 결합 점수 기준 `combined`를 선택할 수 있다. 결합 점수는 `0.4 × 가시성 + 0.6 × 접근성`이다. 점수 기반 정책은 0.6 미만일 때 먼저 치울 물체를 찾는다. 가중치와 임계값은 실험용 설정이다. 실제 정책을 구분할 때는 `result.json`의 `policy`와 `model`을 확인한다.
 
 ## Phase 3(3단계) 물체 20개 중 버스 한 대 꺼내기
 

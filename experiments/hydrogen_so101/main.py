@@ -16,33 +16,37 @@ from clutter import KINDS, run_clutter
 from evaluation import delivered_objects, explicit_color, explicit_kind, held_objects
 from layouts import load_comparison
 from playback import Playback
-from rearrange import run_rearrangement
+from rearrange import PROVIDERS, run_rearrangement
 from robot import MotionError, pick_and_deliver
 from simulation import COLORS, ROOT, load_clutter, load_scene
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", action="store_true", help="Open the static scene without an API call")
     parser.add_argument("--mode", choices=("motion", "hydrogen"))
     parser.add_argument("--scene", choices=("dolls", "clutter", "rearrange"), default="dolls")
     parser.add_argument("--layout", choices=("random", "blocked", "clear"),
                         help="Phase 4 pile layout (default random)")
-    parser.add_argument("--policy", choices=("hydrogen", *RULES),
-                        help="Phase 4 decision source. Named baselines use simulator masks, no API.")
+    parser.add_argument("--policy", choices=(*PROVIDERS, *RULES),
+                        help="Phase 4 decision source (default hydrogen). Baselines use simulator masks, no API.")
     parser.add_argument("--objects", type=int, choices=(3, 5, 10, 20), help="Pile size (default 20)")
     parser.add_argument("--seed", type=int, help="Reproduce a random drop")
     parser.add_argument("--max-attempts", type=int, choices=(1, 2, 3), help="Pile attempts (default 2)")
     parser.add_argument("--viewer", action="store_true", help="Show the movement in MuJoCo")
     parser.add_argument("--target", choices=COLORS, help="Fixed target for motion mode (default blue)")
-    parser.add_argument("--expect", choices=COLORS + KINDS, help="Label for a free-form Hydrogen request")
+    parser.add_argument("--expect", choices=COLORS + KINDS, help="Label for a free-form request")
     parser.add_argument("--no-video", action="store_true", help="Skip MP4 export")
-    parser.add_argument("instruction", nargs="?", help="Natural language request for Hydrogen")
-    args = parser.parse_args()
+    parser.add_argument("instruction", nargs="?", help="Natural language request")
+    args = parser.parse_args(argv)
     pile = args.scene in ("clutter", "rearrange")
     if (args.layout or args.policy) and args.scene != "rearrange":
         parser.error("--layout and --policy only apply to --scene rearrange.")
-    if args.policy in RULES:
+    if args.policy == "openai":
+        if args.mode is not None:
+            parser.error("Use --policy openai without --mode.")
+        args.mode = "openai"
+    elif args.policy in RULES:
         if args.mode is not None:
             parser.error("Use --policy alone for a simulation baseline.")
         args.mode = "baseline"
@@ -66,8 +70,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("Use --mode hydrogen for natural language and --expect.")
     if args.mode != "motion" and args.target:
         parser.error("--target only applies to fixed-coordinate motion.")
-    if not args.preview and args.mode == "hydrogen" and not args.instruction:
-        parser.error("Enter the instruction to send to Hydrogen.")
+    if not args.preview and args.mode in PROVIDERS and not (args.instruction or "").strip():
+        parser.error("Enter a natural language instruction for the model.")
     label = explicit_kind if pile else explicit_color
     if args.expect and label(args.instruction or "") not in (None, args.expect):
         parser.error("--expect conflicts with the request.")

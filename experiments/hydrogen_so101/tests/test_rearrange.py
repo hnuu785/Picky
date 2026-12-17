@@ -8,10 +8,12 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+from PIL import Image
 
 from agent import Action
+from camera import Observation
 from evaluation import delivered_objects
-from grasp import Grasp, pick_from_pile
+from grasp import Grasp, pick_from_pile, plan_grasp
 from layouts import load_comparison
 from rearrange import run_rearrangement
 from relocation_check import check_relocation
@@ -22,6 +24,33 @@ PICK = Action("pick", "bus", (402, 500), None, None, "Clear")
 
 
 class RearrangementPhysicsTests(unittest.TestCase):
+    def test_shallow_relocation_lifts_only_the_blocker(self):
+        model, data = load_comparison(True)
+        # Replay the measured point and depth. Synthetic jaw clearance along
+        # the recorded -30 degree axis avoids needing OpenGL in this test.
+        point = (405., 485.)
+        depth = np.full((480, 640), .590158224105835, dtype=np.float32)
+        image = Observation(Image.new("RGB", (640, 480)), depth, "pile")
+        u, v = image.pixel(point)
+        rows, cols = np.ogrid[:480, :640]
+        across = .5 * (cols - u) - np.cos(np.deg2rad(30)) * (rows - v)
+        depth[(abs(across) <= 10) & (np.hypot(cols - u, rows - v) > 20)] += .025
+        direct = plan_grasp(model, data, image, point, "orca")
+        move = plan_grasp(model, data, image, point, "orca", relocating=True)
+        self.assertAlmostEqual(move.yaw_rad, np.deg2rad(-30))
+        self.assertAlmostEqual(direct.surface_xyz_m[2] - direct.grip_z_m, .009)
+        self.assertAlmostEqual(move.surface_xyz_m[2] - move.grip_z_m, .007)
+        # A shallower 6 mm bus grasp must never be deepened by the 7 mm cap.
+        self.assertEqual(plan_grasp(model, data, image, point, "bus", relocating=True),
+                         plan_grasp(model, data, image, point, "bus"))
+        start = data.body(ORCA).xipos[:2].copy()
+        destination = np.array([.2002962808452778, -.06218220313861656])
+        held = pick_from_pile(model, data, move, ORCA, lambda _: None, place_xy=destination)
+        self.assertEqual(held, [ORCA])
+        result = check_relocation(model, data, ORCA, start, BUS, destination)
+        self.assertTrue(result["success"], result)
+        self.assertEqual(delivered_objects(model, data), [])
+
     def test_replay_in_bin_move_and_delivery(self):
         # Grasp plans recorded from the combined policy in the blocked scene.
         # Only actuators move the toys after the initial drop.
@@ -64,6 +93,21 @@ class RearrangeTests(unittest.TestCase):
 
     def request(self):
         return run_rearrangement(self.demo, self.output, self.log, "버스 하나 뽑아줘", "bus", False)
+
+    def test_openai_uses_two_fresh_views_without_hydrogen_or_masks_as_policy(self):
+        with (patch("rearrange.openai_agent.choose_action", side_effect=[MOVE, PICK]) as ask,
+              patch("rearrange.choose_baseline") as baseline):
+            status = run_rearrangement(self.demo, self.output, self.log, "버스 하나 뽑아줘",
+                                       "bus", False, "openai")
+        self.assertEqual(status, "success")
+        self.assertEqual(self.log["policy"], "openai")
+        self.assertEqual(self.log["model"], "gpt-6.1-terra")
+        first, second = ask.call_args_list
+        self.assertIsNot(first.args[1], second.args[1])
+        self.assertEqual(first.args[2], "")
+        self.assertIn("Only pick or stop", second.args[2])
+        baseline.assert_not_called()
+        self.ask.assert_not_called()
 
     def test_same_instruction_fresh_observation(self):
         self.assertEqual(self.request(), "success")

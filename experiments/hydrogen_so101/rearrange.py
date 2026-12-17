@@ -7,6 +7,7 @@ import numpy as np
 from PIL import ImageDraw
 
 import agent
+import openai_agent
 from baselines import choose_baseline
 from camera import Observation, observe, unproject
 from evaluation import delivered_objects, object_kind
@@ -15,6 +16,8 @@ from metrics import score_target
 from placement import find_free_space
 from playback import Playback
 from relocation_check import check_relocation
+
+PROVIDERS = {"hydrogen": ("Hydrogen", agent), "openai": ("OpenAI", openai_agent)}
 
 
 def mark_destination(demo: Playback, image: Observation, point: tuple, xy: np.ndarray):
@@ -37,12 +40,11 @@ def mark_destination(demo: Playback, image: Observation, point: tuple, xy: np.nd
 
 def run_rearrangement(demo: Playback, output: Path, log: dict, instruction: str,
                       expected: str | None, show: bool, policy: str = "hydrogen") -> str:
-    """The layout and evaluator labels are never included in the request to Hydrogen."""
+    """Only the request, RGB frame and controller feedback go to the selected model."""
     model, data = demo.model, demo.data
     demo.dual_view = True
-    live = policy == "hydrogen"
-    label = "Hydrogen" if live else f"Simulation / {policy}"
-    log.update(model=agent.MODEL if live else None, policy=policy,
+    label, provider = PROVIDERS.get(policy, (f"Simulation / {policy}", None))
+    log.update(model=provider.MODEL if provider else None, policy=policy,
                expected=expected, steps=[], relocations=0)
     original_target = None
     feedback = ""
@@ -54,8 +56,8 @@ def run_rearrangement(demo: Playback, output: Path, log: dict, instruction: str,
         entry = {"step": step}
         log["steps"].append(entry)
         print(f"Observation {step}   {label}   {instruction}", flush=True)
-        if live:
-            decision = agent.choose_action(instruction, image.rgb, feedback)
+        if provider:
+            decision = provider.choose_action(instruction, image.rgb, feedback)
         else:
             decision = choose_baseline(model, data, image, expected, policy, original_target)
         entry["decision"] = asdict(decision)
@@ -83,7 +85,7 @@ def run_rearrangement(demo: Playback, output: Path, log: dict, instruction: str,
         if moving and (not selected or selected == target or object_kind(selected) != decision.obstacle_kind):
             return "invalid_blocker_point"
 
-        plan = plan_grasp(model, data, image, point, object_kind(selected))
+        plan = plan_grasp(model, data, image, point, object_kind(selected), relocating=moving)
         entry["grasp"] = asdict(plan)
         destination = None
         marked = image.marked(point)

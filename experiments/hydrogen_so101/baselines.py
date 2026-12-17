@@ -1,4 +1,4 @@
-"""Simulation-only policy comparisons, independent of the live Hydrogen path."""
+"""Simulation-only policy comparisons, independent of model providers."""
 
 import cv2
 import numpy as np

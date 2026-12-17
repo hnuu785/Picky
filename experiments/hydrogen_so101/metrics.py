@@ -1,4 +1,4 @@
-"""2D diagnostics for Hydrogen runs and scores for simulator-only baselines."""
+"""2D diagnostics for model runs and scores for simulator-only baselines."""
 
 import cv2
 import mujoco

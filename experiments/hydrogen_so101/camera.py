@@ -59,7 +59,7 @@ def observe(model: mujoco.MjModel, data: mujoco.MjData, name: str = "overhead") 
 
 def unproject(model: mujoco.MjModel, data: mujoco.MjData, observation: Observation,
               point_yx: tuple[float, float]) -> np.ndarray:
-    """Use the depth at Hydrogen's point. No color search or simulator object labels."""
+    """Use the depth at the selected point without color search or object labels."""
     u, v = observation.pixel(point_yx)
     depth = observation.depth_m[v, u]
     width, height = observation.rgb.size

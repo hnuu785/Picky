@@ -50,7 +50,7 @@ def _clears_walls(model: mujoco.MjModel, x: float, y: float, z: float,
 
 
 def plan_grasp(model: mujoco.MjModel, data: mujoco.MjData, image: Observation,
-               point_yx: tuple[float, float], kind: str) -> Grasp:
+               point_yx: tuple[float, float], kind: str, *, relocating: bool = False) -> Grasp:
     """Search for a jaw direction with space on both sides of the chosen pixel."""
     x, y, z = unproject(model, data, image, point_yx)
     if not (.14 < x < .26 and -.101 < y < .091):
@@ -74,9 +74,13 @@ def plan_grasp(model: mujoco.MjModel, data: mujoco.MjData, image: Observation,
         gap = image.depth_m[rows, cols] - image.depth_m[v, u]
         clearance = np.clip(gap, -.015, .025).mean(axis=(1, 2))
         costs.append(clearance.min() + .35 * clearance.mean())
+    insertion = .006 if kind == "bus" else .009
+    if relocating:
+        # Avoid catching the target underneath the blocker with both fingertips.
+        insertion = min(insertion, .007)
     # The gripperframe sits slightly above the fingertips. Keep the tips clear
     # of the basket floor even when the toy lies on its narrow side.
-    grip_z = max(.011, z - (.006 if kind == "bus" else .009))
+    grip_z = max(.011, z - insertion)
     opening = .20 if kind == "bus" else .30
     for index in np.argsort(-np.array(costs), kind="stable"):
         axis = float(angles[index])
