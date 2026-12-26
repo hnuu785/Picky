@@ -1,12 +1,15 @@
 """Run without a USB device. Motor reads are synthetic, MuJoCo runs normally."""
 
 import unittest
+from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import numpy as np
 
+from main import show
 from task import PickyTask
 from teleop import JOINTS, Teleop, load_leader_config, open_leader, resolve_port
 
@@ -19,7 +22,7 @@ class TestLeaderConfig(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "config.json"
-        self.enterContext(patch("teleop.CONFIG_PATH", self.path))
+        self.enterContext(patch("settings.CONFIG_PATH", self.path))
 
     def test_config_and_independent_overrides(self):
         self.path.write_text('{"port": "/dev/cu.usbmodem123", "leader_id": "test_arm"}')
@@ -82,6 +85,45 @@ class TestTeleop(unittest.TestCase):
         np.testing.assert_allclose(t.data.ctrl, self.control.target)
         np.testing.assert_allclose(t.data.qpos[:6], self.control.target, atol=0.01)
         self.assertFalse(t.data.warning.number.any())
+
+    def test_alignment_shows_signed_moves_and_gripper_degrees(self):
+        ready = np.deg2rad([-5, -80, 20, 85, -90, 23])
+        self.leader.get_action.return_value = action(10, -105, 20, 85, -90, 30)
+        self.control.read()
+        names, values = self.control.alignment_text(ready)
+        self.assertEqual(names.splitlines()[1:], list(JOINTS))
+        rows = values.splitlines()[1:]
+        self.assertEqual(rows[0].split(), ["10.0", "-5.0", "-15.0"])
+        self.assertEqual(rows[1].split(), ["-105.0", "-80.0", "+25.0"])
+        self.assertEqual(rows[-1].split(), ["23.0", "23.0", "+0.0", "OK"])
+
+    def test_wait_for_p_and_realign_after_reset(self):
+        self.leader.get_action.return_value = action(12, -80, 25, 77, -78, 42)
+        window = Mock(cam=SimpleNamespace())
+        window.lock.side_effect = nullcontext
+        window.is_running.side_effect = [True] * 6 + [False]
+        history = []
+
+        def sync():
+            data = self.task.data
+            history.append((data.time, data.qpos.copy(), data.ctrl.copy(), self.leader.get_action.call_count))
+            key = {2: "P", 4: "R"}.get(len(history))
+            if key:
+                launch.call_args.kwargs["key_callback"](ord(key))
+
+        window.sync.side_effect = sync
+        with (
+            patch("mujoco.viewer.launch_passive", return_value=nullcontext(window)) as launch,
+            patch("main.time", monotonic=Mock(side_effect=iter(np.arange(100) * 0.01))),
+        ):
+            show(self.task, "overview", self.control)
+        self.assertGreater(history[3][0], 0)
+        self.assertEqual([item[3] for item in history], [1, 2, 3, 4, 5, 6])
+        for i in (0, 1, 4, 5):
+            elapsed, qpos, ctrl, _ = history[i]
+            self.assertEqual(elapsed, 0)
+            np.testing.assert_allclose(qpos[:6], self.task.ready_pose)
+            np.testing.assert_allclose(ctrl, self.task.ready_pose)
 
     def test_bad_input(self):
         self.leader.get_action.return_value = action(1, 2, float("nan"), 4, 5, 6)

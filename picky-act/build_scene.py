@@ -9,6 +9,8 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
+from settings import load_ready_pose, set_ready_pose
+
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
 SCENE = ROOT / "scene.xml"
@@ -18,7 +20,6 @@ CATALOG = json.loads((PLUSH / "catalog.json").read_text())
 LEFT, RIGHT, FRONT, BACK = -0.110, 0.110, 0.12, 0.34
 DIV_X, DIV_Y = 0.004, 0.234
 WALL, FLOOR, RIM, BIN_RIM = 0.005, 0.005, 0.070, 0.113
-HOME = (-0.09, -1.70, 0.61, 1.52, -1.57, 0.40)
 THIRD = "Third-Cam"
 THIRD_TILT_DEG = 20  # From vertical, toward the tripod.
 
@@ -317,7 +318,8 @@ def build():
     model = compile_xml(root)
     data = mj.MjData(model)
     data.qpos[:] = pile
-    data.qpos[:6] = data.ctrl[:] = HOME
+    ready = load_ready_pose(model)
+    set_ready_pose(data, ready)
     mj.mj_step(model, data, nstep=3500)
     if not np.isfinite(data.qpos).all() or data.warning.number.any():
         raise RuntimeError("Unstable pile. Check drop heights or object sizes.")
@@ -330,7 +332,8 @@ def build():
         body = root.find(f"worldbody/body[@name='{name}']")
         body.set("pos", vec(pose[:3]))
         body.set("quat", vec(pose[3:]))
-    ET.SubElement(ET.SubElement(root, "keyframe"), "key", name="ready", qpos=vec(data.qpos), ctrl=vec(HOME))
+    set_ready_pose(data, ready)
+    ET.SubElement(ET.SubElement(root, "keyframe"), "key", name="ready", qpos=vec(data.qpos), ctrl=vec(data.ctrl))
     ET.indent(root)
     root_xml = ET.tostring(root, encoding="unicode")
     SCENE.write_text(

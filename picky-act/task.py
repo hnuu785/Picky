@@ -1,9 +1,11 @@
-"""SO-101 pick and place. A settled toy in the collection bin ends the task."""
+"""SO-101 pick and place, with an optional target-only delivery check."""
 
 from pathlib import Path
 
 import mujoco as mj
 import numpy as np
+
+from settings import load_ready_pose, set_ready_pose
 
 SCENE = Path(__file__).with_name("scene.xml")
 HOLD_SECONDS = 0.30
@@ -18,20 +20,49 @@ class PickyTask:
             for j, kind in enumerate(self.model.jnt_type)
             if kind == mj.mjtJoint.mjJNT_FREE
         }
+        self.toy_ids = np.array(list(self.toys))
         self.bin_floor = self.model.geom("bin_floor").id
+        wall = self.model.geom("bin_near")
+        self.bin_top = wall.pos[2] + wall.size[2]
         self.robot = self.model.body("base").id
         self.reset()
 
     def reset(self):
+        # Validate edits before discarding the current episode.
+        self.ready_pose = load_ready_pose(self.model)
         mj.mj_resetDataKeyframe(self.model, self.data, self.model.key("ready").id)
+        set_ready_pose(self.data, self.ready_pose)
         mj.mj_forward(self.model, self.data)
         self.since = {}
+        self.target = None
+        self.failure = None
         self.delivered = None
 
+    def _check_target(self, candidates, contacts, held):
+        """Reject a wrong drop immediately, even if the toy never settles."""
+        floor = self.model.geom(self.bin_floor)
+        centers = self.data.xipos[self.toy_ids]
+        above = np.all(abs(centers[:, :2] - floor.pos[:2]) < floor.size[:2], axis=1)
+        over_bin = set(self.toy_ids[above])
+        inside = set(self.toy_ids[above & (centers[:, 2] < self.bin_top)])
+
+        # A second toy can rest on the first above the rim without touching the floor.
+        if inside and len(over_bin) > len(inside):
+            for a, b in contacts:
+                if a in over_bin and b in over_bin and (a in inside or b in inside):
+                    inside.update((a, b))
+
+        for body in sorted(inside - held):
+            if self.toys[body] != self.target:
+                self.failure = "Multiple toys in bin" if len(inside) > 1 else f"Wrong toy: {self.toys[body]}"
+                return set()
+        # Wait for any other toy still above the opening to clear or land.
+        return candidates & inside if len(over_bin) == 1 else set()
+
     def step(self):
-        """Advance by one physics tick. Return the first delivered toy name, or None."""
+        """Return the successful toy name, or None. A failure persists until reset."""
         mj.mj_step(self.model, self.data)
-        if self.delivered:
+        if self.delivered or self.failure:
             return self.delivered
         m, d = self.model, self.data
         # A stationary toy above the bin or still in the hand does not count.
@@ -39,11 +70,13 @@ class PickyTask:
         touching_floor = pairs[pairs[:, 0] == self.bin_floor, 1]
         touching_floor = np.append(touching_floor, pairs[pairs[:, 1] == self.bin_floor, 0])
         candidates = set(m.geom_bodyid[touching_floor]).intersection(self.toys)
-        if candidates:
+        if candidates or self.target is not None:
             bodies = m.geom_bodyid[pairs]
-            held = bodies[m.body_rootid[bodies[:, 0]] == self.robot, 1]
+            held = set(bodies[m.body_rootid[bodies[:, 0]] == self.robot, 1])
+            held.update(bodies[m.body_rootid[bodies[:, 1]] == self.robot, 0])
+            if self.target is not None:
+                candidates = self._check_target(candidates, bodies, held)
             candidates.difference_update(held)
-            candidates.difference_update(bodies[m.body_rootid[bodies[:, 1]] == self.robot, 0])
         for body in self.since.keys() - candidates:
             del self.since[body]
         for body in sorted(candidates):

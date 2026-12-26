@@ -1,23 +1,18 @@
 """Read a calibrated SO-101 Leader with LeRobot and drive only MuJoCo."""
 
-import json
 from contextlib import contextmanager
-from pathlib import Path
 
 import numpy as np
 
-CONFIG_PATH = Path(__file__).resolve().with_name("config.json")
-ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
-JOINTS = (*ARM, "gripper")
+from settings import ARM, JOINTS, read_config
+
+ALIGN_TOLERANCE_DEG = 5
 
 
 def load_leader_config(port=None, leader_id=None):
     """Use command-line overrides for this run only."""
-    try:
-        config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"{CONFIG_PATH}: {exc}") from exc
-    if not isinstance(config, dict) or "port" not in config:
+    config = read_config()
+    if "port" not in config:
         raise ValueError("config.json must contain an object with port and leader_id")
     if port is None:
         port = config["port"]
@@ -83,6 +78,7 @@ class Teleop:
         self.indices = np.array([model.actuator(name).id for name in JOINTS])
         self.low, self.high = model.actuator_ctrlrange[self.indices].T
         self.max_step = model.opt.timestep * np.array([3.5] * len(ARM) + [6.0])
+        self.measured = None
         self.target = None
 
     def read(self):
@@ -92,9 +88,22 @@ class Teleop:
             raise ValueError("Non-finite SO-101 reading")
         values[:-1] = np.deg2rad(values[:-1])
         values[-1] = self.low[-1] + (self.high[-1] - self.low[-1]) * values[-1] / 100
+        self.measured = values
         self.target = np.clip(values, self.low, self.high)
 
-    def apply(self, data):
+    def alignment_text(self, ready_pose):
+        """Show the signed adjustment on the Leader, before MuJoCo limit clipping."""
+        current = np.rad2deg(self.measured)
+        goal = np.rad2deg(ready_pose)
+        move = goal - current
+        rows = ["  Now      Goal      Move"]
+        for actual, target, delta in zip(current, goal, move, strict=True):
+            mark = "OK" if abs(delta) <= ALIGN_TOLERANCE_DEG + 1e-9 else ""
+            rows.append(f"{actual:z6.1f}   {target:z6.1f}   {delta:+z6.1f}  {mark}")
+        return "\n".join(("Joint (deg)", *JOINTS)), "\n".join(rows)
+
+    def apply(self, data, target=None):
         # Leave qpos to the contact solver, including when closing on a toy.
         current = data.ctrl[self.indices]
-        data.ctrl[self.indices] = current + np.clip(self.target - current, -self.max_step, self.max_step)
+        goal = self.target if target is None else target
+        data.ctrl[self.indices] = current + np.clip(goal - current, -self.max_step, self.max_step)
