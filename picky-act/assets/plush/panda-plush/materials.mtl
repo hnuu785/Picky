@@ -1,0 +1,19 @@
+newmtl panda-plush_Plush_White
+Kd 1 1 1
+map_Kd Plush_White.png
+
+newmtl panda-plush_Plush_Black
+Kd 1 1 1
+map_Kd Plush_Black.png
+
+newmtl panda-plush_Felt_Pink
+Kd 0.90980392 0.62745098 0.65882353
+
+newmtl panda-plush_Eye_Black
+Kd 0.047058824 0.047058824 0.050980392
+
+newmtl panda-plush_Eye_Shine
+Kd 1 1 1
+
+newmtl panda-plush_Thread
+Kd 0.16470588 0.10196078 0.070588235

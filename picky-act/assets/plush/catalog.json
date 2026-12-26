@@ -1,0 +1,110 @@
+{
+  "patchwork-teddy-bear": {
+    "credit": "\"Patchwork Teddy Bear\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.22365977615118027,
+      0.20824623852968216,
+      0.30558061599731445
+    ],
+    "triangles": 13534
+  },
+  "giant-teddy-bear": {
+    "credit": "\"Giant Teddy Bear\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.5372747480869293,
+      0.6433974653482437,
+      0.9397426843643188
+    ],
+    "triangles": 22789
+  },
+  "panda-plush": {
+    "credit": "\"Panda Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.22384995967149734,
+      0.20827465504407883,
+      0.30558061599731445
+    ],
+    "triangles": 13881
+  },
+  "bunny-plush": {
+    "credit": "\"Bunny Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.2487715482711792,
+      0.21284135431051254,
+      0.3339814841747284
+    ],
+    "triangles": 12697
+  },
+  "elephant-plush": {
+    "credit": "\"Elephant Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.25266730785369873,
+      0.28297360241413116,
+      0.2717149555683136
+    ],
+    "triangles": 10458
+  },
+  "unicorn-plush": {
+    "credit": "\"Unicorn Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.1823311373591423,
+      0.3873510956764221,
+      0.29082363843917847
+    ],
+    "triangles": 14904
+  },
+  "dinosaur-plush": {
+    "credit": "\"Dinosaur Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.1539292335510254,
+      0.35680577903985977,
+      0.316372811794281
+    ],
+    "triangles": 8816
+  },
+  "octopus-plush": {
+    "credit": "\"Octopus Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.2943001836538315,
+      0.29424813389778137,
+      0.1759614795446396
+    ],
+    "triangles": 11785
+  },
+  "whale-plush": {
+    "credit": "\"Whale Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.24135855585336685,
+      0.4014330953359604,
+      0.1996624916791916
+    ],
+    "triangles": 9815
+  },
+  "fox-plush": {
+    "credit": "\"Fox Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.208406500518322,
+      0.21387197077274323,
+      0.302438348531723
+    ],
+    "triangles": 12852
+  },
+  "penguin-plush": {
+    "credit": "\"Penguin Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.17988306283950806,
+      0.16192370653152466,
+      0.24999351799488068
+    ],
+    "triangles": 9692
+  },
+  "sleepy-cat-plush": {
+    "credit": "\"Sleepy Cat Plush\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "extent_m": [
+      0.2203323096036911,
+      0.2514706775546074,
+      0.135908842086792
+    ],
+    "triangles": 7990
+  }
+}

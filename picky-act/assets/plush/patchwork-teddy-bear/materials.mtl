@@ -1,0 +1,37 @@
+newmtl patchwork-teddy-bear_Plush_Brown
+Kd 1 1 1
+map_Kd Plush_Brown.png
+
+newmtl patchwork-teddy-bear_Plush_Cream
+Kd 1 1 1
+map_Kd Plush_Cream.png
+
+newmtl patchwork-teddy-bear_Patch_Gingham
+Kd 1 1 1
+map_Kd Patch_Gingham.png
+
+newmtl patchwork-teddy-bear_Patch_Dots
+Kd 1 1 1
+map_Kd Patch_Dots.png
+
+newmtl patchwork-teddy-bear_Patch_Stripe
+Kd 1 1 1
+map_Kd Patch_Stripe.png
+
+newmtl patchwork-teddy-bear_Felt_Brown
+Kd 0.35294118 0.22745098 0.13333333
+
+newmtl patchwork-teddy-bear_Eye_Black
+Kd 0.047058824 0.047058824 0.050980392
+
+newmtl patchwork-teddy-bear_Eye_Shine
+Kd 1 1 1
+
+newmtl patchwork-teddy-bear_Thread
+Kd 0.16470588 0.10196078 0.070588235
+
+newmtl patchwork-teddy-bear_Seam
+Kd 0.41568627 0.29019608 0.19607843
+
+newmtl patchwork-teddy-bear_Button
+Kd 0.22745098 0.16470588 0.1254902
