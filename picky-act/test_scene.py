@@ -26,7 +26,12 @@ class TestScene(unittest.TestCase):
         self.assertEqual(m.cam_bodyid[m.camera("Third-Cam").id], m.body("tripod").id)
         self.assertEqual(m.cam_bodyid[m.camera("wrist_cam").id], m.body("camera_mount").id)
         top = d.cam("Third-Cam")
-        self.assertGreater(top.xmat[-1], 0.98)
+        back = top.xmat.reshape(3, 3)[:, 2]
+        self.assertAlmostEqual(np.degrees(np.arccos(back[2])), 20, places=5)
+        self.assertGreater(back[0], 0)
+        self.assertLess(back[1], 0)
+        self.assertAlmostEqual(top.xpos[2], 0.65)
+        np.testing.assert_allclose(top.xmat, d.geom("camera_body").xmat, atol=1e-8)
         fixed, wrist = top.xpos.copy(), d.cam("wrist_cam").xpos.copy()
         d.qpos[0] += 0.2
         mj.mj_forward(m, d)

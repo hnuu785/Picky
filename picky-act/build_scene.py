@@ -20,6 +20,7 @@ DIV_X, DIV_Y = 0.004, 0.234
 WALL, FLOOR, RIM, BIN_RIM = 0.005, 0.005, 0.070, 0.113
 HOME = (-0.09, -1.70, 0.61, 1.52, -1.57, 0.40)
 THIRD = "Third-Cam"
+THIRD_TILT_DEG = 20  # From vertical, toward the tripod.
 
 # Each row specifies a drop point, yaw, backward tilt, longest dimension and layer.
 # Position and length in mm, angles in degrees, bottom layer first.
@@ -71,14 +72,14 @@ def tube(parent, start, end, radius, mat, kind="cylinder"):
     )
 
 
-def camera(parent, name, pos, target, fovy):
+def camera(parent, name, pos, target, fovy, up_hint=(0, 0, 1)):
     back = np.subtract(pos, target)
     back /= np.linalg.norm(back)
-    right = np.cross((0, 1, 0) if abs(back[2]) > 0.97 else (0, 0, 1), back)
+    right = np.cross(up_hint, back)
     right /= np.linalg.norm(right)
     up = np.cross(back, right)
     ET.SubElement(parent, "camera", name=name, pos=vec(pos), xyaxes=vec((*right, *up)), fovy=str(fovy))
-    return back
+    return right, up, back
 
 
 def studio(root, world, assets):
@@ -205,16 +206,23 @@ def add_tripod(world):
         (0.69, 0.723, 0.015, "rubber"),
     ]:
         tube(stand, (x, y, z0), (x, y, z1), r, mat)
-    pos = np.array([0.012, 0.16, 0.65])
-    back = camera(stand, THIRD, pos, (0, 0.14, 0), 47)
+    # Keep +Y pointing up on screen while moving the lens toward the stand.
+    target = np.array([0.0, 0.14, RIM])
+    direction = np.array([x, y]) - target[:2]
+    height = 0.65
+    offset = (height - target[2]) * math.tan(math.radians(THIRD_TILT_DEG))
+    pos = np.append(target[:2] + offset * direction / np.linalg.norm(direction), height)
+    right, up, back = camera(stand, THIRD, pos, target, 46, up_hint=(0, 1, 0))
     mount = pos + 0.036 * back
     pivot = (*mount[:2], 0.707)
     tube(stand, (x, y, 0.707), pivot, 0.007, "carbon", "capsule")
     tube(stand, pivot, mount, 0.008, "metal")
-    box(stand, "camera_body", mount, (0.063, 0.038, 0.03), "carbon", False)
+    housing = box(stand, "camera_body", mount, (0.063, 0.038, 0.03), "carbon", False)
+    housing.set("xyaxes", vec((*right, *up)))
     tube(stand, pos + 0.002 * back, mount, 0.013, "rubber")
     tube(stand, pos + 0.005 * back, pos + 0.009 * back, 0.0133, "metal")
-    box(stand, "camera_led", mount + np.array([-0.032, 0, 0]), (0.0015, 0.011, 0.003), "lip", False)
+    led = box(stand, "camera_led", mount - 0.032 * right, (0.0015, 0.011, 0.003), "lip", False)
+    led.set("xyaxes", vec((*right, *up)))
     tube(stand, pos + 0.001 * back, pos + 0.004 * back, 0.010, "glass")
 
 

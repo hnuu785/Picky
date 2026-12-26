@@ -504,14 +504,14 @@
       <geom type="cylinder" fromto="0.242 0.014 0.475 0.242 0.014 0.5" size="0.011" material="metal" group="2" contype="0" conaffinity="0" />
       <geom type="cylinder" fromto="0.242 0.014 0.5 0.242 0.014 0.71" size="0.0065" material="carbon" group="2" contype="0" conaffinity="0" />
       <geom type="cylinder" fromto="0.242 0.014 0.69 0.242 0.014 0.723" size="0.015" material="rubber" group="2" contype="0" conaffinity="0" />
-      <camera name="Third-Cam" pos="0.012 0.16 0.65" xyaxes="0.9998296293 0 -0.01845839316 -0.0005675852722 0.9995271241 -0.03074420225" fovy="47" />
-      <geom type="capsule" fromto="0.242 0.014 0.707 0.01266418793 0.1611069799 0.707" size="0.007" material="carbon" group="2" contype="0" conaffinity="0" />
-      <geom type="cylinder" fromto="0.01266418793 0.1611069799 0.707 0.01266418793 0.1611069799 0.685976846" size="0.008" material="metal" group="2" contype="0" conaffinity="0" />
-      <geom name="camera_body" pos="0.01266418793 0.1611069799 0.685976846" type="box" size="0.0315 0.019 0.015" material="carbon" contype="0" conaffinity="0" group="2" />
-      <geom type="cylinder" fromto="0.01203689933 0.1600614989 0.6519987137 0.01266418793 0.1611069799 0.685976846" size="0.013" material="rubber" group="2" contype="0" conaffinity="0" />
-      <geom type="cylinder" fromto="0.01209224832 0.1601537472 0.6549967842 0.01216604698 0.160276745 0.6589942115" size="0.0133" material="metal" group="2" contype="0" conaffinity="0" />
-      <geom name="camera_led" pos="-0.01933581207 0.1611069799 0.685976846" type="box" size="0.00075 0.0055 0.0015" material="lip" contype="0" conaffinity="0" group="2" />
-      <geom type="cylinder" fromto="0.01201844966 0.1600307494 0.6509993568 0.01207379866 0.1601229978 0.6539974273" size="0.01" material="glass" group="2" contype="0" conaffinity="0" />
+      <camera name="Third-Cam" pos="0.1872431961 0.04250974089 0.65" xyaxes="0.9516383995 0 -0.3072203714 0.04852539256 0.9874471451 0.1503110835" fovy="46" />
+      <geom type="capsule" fromto="0.242 0.014 0.707 0.1981642957 0.03682354852 0.707" size="0.007" material="carbon" group="2" contype="0" conaffinity="0" />
+      <geom type="cylinder" fromto="0.1981642957 0.03682354852 0.707 0.1981642957 0.03682354852 0.6838289343" size="0.008" material="metal" group="2" contype="0" conaffinity="0" />
+      <geom name="camera_body" pos="0.1981642957 0.03682354852 0.6838289343" type="box" size="0.0315 0.019 0.015" material="carbon" contype="0" conaffinity="0" group="2" xyaxes="0.9516383995 0 -0.3072203714 0.04852539256 0.9874471451 0.1503110835" />
+      <geom type="cylinder" fromto="0.1878499238 0.04219384132 0.6518793852 0.1981642957 0.03682354852 0.6838289343" size="0.013" material="rubber" group="2" contype="0" conaffinity="0" />
+      <geom type="cylinder" fromto="0.1887600155 0.04171999195 0.6546984631 0.189973471 0.0410881928 0.6584572336" size="0.0133" material="metal" group="2" contype="0" conaffinity="0" />
+      <geom name="camera_led" pos="0.1677118669 0.03682354852 0.6936599862" type="box" size="0.00075 0.0055 0.0015" material="lip" contype="0" conaffinity="0" group="2" xyaxes="0.9516383995 0 -0.3072203714 0.04852539256 0.9874471451 0.1503110835" />
+      <geom type="cylinder" fromto="0.1875465599 0.0423517911 0.6509396926 0.1884566516 0.04187794174 0.6537587705" size="0.01" material="glass" group="2" contype="0" conaffinity="0" />
     </body>
     <body name="giant-teddy-bear" pos="-0.03920964845 0.2882194482 0.04015321969" quat="0.7709971956 -0.5592119798 0.1538573961 0.2630079611">
       <freejoint name="giant-teddy-bear_free" />
