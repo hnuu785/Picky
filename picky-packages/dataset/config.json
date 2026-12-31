@@ -1,8 +1,8 @@
 {
-  "target_toy": "random",
+  "target_toy": "bunny-plush",
   "huggingface": {
     "username": "hnuu",
-    "dataset_name": "picky-1",
+    "dataset_name": "picky-2",
     "private": true
   }
 }

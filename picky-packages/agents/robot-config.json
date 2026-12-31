@@ -1,6 +1,6 @@
 {
-  "port": "/dev/tty.usbmodem5B901500181",
-  "leader_id": "pickagent_leader",
+  "port": "/dev/tty.usbmodem5A680108451",
+  "leader_id": "my_leader2",
   "ready_pose_deg": {
     "shoulder_pan": -5,
     "shoulder_lift": -80,
