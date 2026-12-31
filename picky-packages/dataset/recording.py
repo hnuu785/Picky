@@ -6,7 +6,7 @@ from copy import copy
 
 import numpy as np
 
-from demonstrations import (
+from .demonstrations import (
     DEFAULT_ROOT,
     FPS,
     REPO_ID,
@@ -16,7 +16,7 @@ from demonstrations import (
     saved_counts,
 )
 from sim.pile import randomize_pile
-from settings import read_config
+from .settings import read_config
 
 
 def load_target_toy():

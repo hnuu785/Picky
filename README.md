@@ -29,14 +29,14 @@ git clone --branch develop https://github.com/hnuu785/Picky.git
 cd Picky
 ```
 
-저장소 루트에서 `picky` 환경을 만들면 FastAPI, Gemini SDK, LeRobot과 로컬 `sim` 패키지가 설치됩니다. LeRobot의 commit(커밋)은 [requirements.txt](requirements.txt)에, MuJoCo 버전은 [시뮬레이션 패키지 설정](picky-packages/sim/pyproject.toml)에 고정합니다.
+저장소 루트에서 `picky` 환경을 만들면 FastAPI, Gemini SDK, LeRobot과 로컬 시뮬레이션, 로봇 제어, Dataset(데이터셋) 패키지가 설치됩니다. LeRobot의 commit(커밋)은 [requirements.txt](requirements.txt)에, MuJoCo 버전은 [시뮬레이션 패키지 설정](picky-packages/sim/pyproject.toml)에 고정합니다.
 
 ```sh
 conda env create -f environment.yml
 conda activate picky
 ```
 
-이미 `picky` 환경이 있다면 저장소 루트에서 `conda env update -n picky -f environment.yml`을 실행해 `sim`을 설치하고 의존성을 갱신합니다. 이전 이름으로 설치했다면 `picky` 환경을 활성화한 뒤 `python -m pip uninstall picky-sim`으로 기존 패키지를 제거하고 갱신합니다.
+이미 `picky` 환경이 있다면 저장소 루트에서 `conda env update -n picky -f environment.yml`을 실행해 로컬 패키지와 의존성을 갱신합니다. 시뮬레이션을 이전 이름으로 설치했다면 `picky` 환경을 활성화한 뒤 `python -m pip uninstall picky-sim`으로 기존 패키지를 제거하고 갱신합니다.
 
 ## 빠른 시작
 
@@ -57,10 +57,11 @@ docker compose up --build --wait
 | --- | --- | --- |
 | `picky-fe/` | 웹 화면과 `/api` 요청 전달 | Next.js, Node.js 24, npm |
 | `picky-be/` | API 서버 | FastAPI, Python 3.12 |
-| [`picky-packages/agents/`](picky-packages/agents/README.md) | ACT, GPT, Gemini, Smol-VLA의 모델별 코드와 문서, SO-101 공통 설정 | Conda `picky` |
+| [`picky-packages/agents/`](picky-packages/agents/README.md) | ACT, GPT, Gemini, SmolVLA의 모델별 코드와 문서, SO-101 공통 설정 | Conda `picky` |
+| [`picky-packages/dataset/`](picky-packages/dataset/README.md) | 시연 수집, Dataset(데이터셋) 저장 및 공통 검증, Hugging Face Hub 동기화 | Python 패키지 `dataset` |
 | [`picky-packages/sim/`](picky-packages/sim/README.md) | MuJoCo 장면과 에셋, 물리, 카메라, 성공 판정 | Python 패키지 `sim` |
 
-ACT의 시연 수집 도구는 `sim`을 사용합니다. 장면과 성공 기준은 [sim 안내](picky-packages/sim/README.md), 장비와 준비 자세는 [공통 로봇 설정](picky-packages/agents/robot-config.json), 조작과 녹화 방법은 [ACT 안내](picky-packages/agents/act/README.md)에서 확인할 수 있습니다.
+시연 수집과 저장은 [dataset](picky-packages/dataset/README.md)에서 진행합니다. 소프트웨어 조작 방법은 [ACT 안내](picky-packages/agents/act/README.md), 장비와 준비 자세는 [공통 로봇 설정](picky-packages/agents/robot-config.json)에서 확인할 수 있습니다.
 
 ## Agent와 MuJoCo
 

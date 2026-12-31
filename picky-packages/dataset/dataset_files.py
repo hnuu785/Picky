@@ -3,7 +3,7 @@
 from collections import Counter
 from pathlib import Path
 
-from demonstrations import THIRD, WRIST, saved_counts
+from .demonstrations import THIRD, WRIST, saved_counts
 
 MUTABLE = {"meta/info.json", "meta/stats.json", "meta/tasks.parquet"}
 

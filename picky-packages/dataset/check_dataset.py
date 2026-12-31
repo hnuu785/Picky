@@ -1,14 +1,13 @@
-"""Check local LeRobot data offline and optionally exercise both policy interfaces."""
+"""Validate Picky recordings offline."""
 
 import argparse
 import os
 from pathlib import Path
-from types import SimpleNamespace
 
 import torch
 
-import demonstrations as demos
-from settings import load_dataset_config
+from . import demonstrations as demos
+from .settings import load_dataset_config
 
 CHUNK = 4
 
@@ -43,7 +42,6 @@ def check_episode(dataset, rows, episode):
     if not torch.equal(env[:, 4], visible) or box[~visible].count_nonzero():
         raise ValueError(f"{label} has inconsistent target visibility")
 
-    samples = []
     for i in (0, n - 1):
         row = dataset[start + i]
         if row["task"] != task or row["episode_index"] != episode["episode_index"]:
@@ -56,73 +54,30 @@ def check_episode(dataset, rows, episode):
             rgb = row[key]
             if rgb.shape != (3, demos.HEIGHT, demos.WIDTH) or not ((0 <= rgb) & (rgb <= 1)).all():
                 raise ValueError(f"Invalid {key} at frame {start + i}")
-        samples.append(row)
     print(f"{label}  target={target}  seed={int(frames['scene_seed'][0])}  task={task}")
-    return samples
-
-
-def check_policies(dataset, samples):
-    from lerobot.policies.act import ACTConfig
-    from lerobot.policies.factory import make_policy, make_pre_post_processors
-    from lerobot.policies.smolvla import SmolVLAConfig, SmolVLAPolicy
-    from lerobot.processor import rename_keys
-    from lerobot.utils.collate import lerobot_collate_fn
-
-    batch = lerobot_collate_fn(samples)
-    common = {"device": "cpu", "chunk_size": CHUNK, "n_action_steps": CHUNK}
-    small = {"dim_model": 64, "dim_feedforward": 128, "n_encoder_layers": 1, "n_vae_encoder_layers": 1}
-    config = ACTConfig(**common, **small, pretrained_backbone_weights=None)
-    act = make_policy(cfg=config, ds_meta=dataset.meta)
-    preprocess, _ = make_pre_post_processors(policy_cfg=config, dataset_stats=dataset.meta.stats)
-    loss, _ = act(preprocess(batch))
-    loss.backward()
-    grad = act.model.encoder_env_state_input_proj.weight.grad
-    if not torch.isfinite(loss) or grad is None or not torch.isfinite(grad).all():
-        raise ValueError("Invalid ACT loss or target projection gradient")
-    print("ACT forward and backward passed with random weights")
-
-    # These LeRobot methods need only a config, avoiding any model or tokenizer downloads.
-    cameras = {demos.THIRD: "observation.images.camera1", demos.WRIST: "observation.images.camera2"}
-    inputs = rename_keys(config.input_features, cameras)
-    batch = rename_keys(batch, cameras)
-    smol = SimpleNamespace(
-        config=SmolVLAConfig(**common, input_features=inputs, output_features=config.output_features)
-    )
-    smol.config.validate_features()
-    images, _ = SmolVLAPolicy.prepare_images(smol, batch)
-    state = SmolVLAPolicy.prepare_state(smol, batch)
-    action = SmolVLAPolicy.prepare_action(smol, batch)
-    if len(images) != 2 or state.shape != (2, 32) or action.shape != (2, CHUNK, 32):
-        raise ValueError("Unexpected SmolVLA input shapes")
-    print("SmolVLA image, state and action preparation passed. Tokenizer and model not loaded.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", type=Path)
-    parser.add_argument("--policies", action="store_true", help="Run offline CPU policy checks")
     args = parser.parse_args()
     os.environ.update(HF_HUB_OFFLINE="1", HF_DATASETS_OFFLINE="1")
-    if args.path is None:
-        args.path = load_dataset_config().root
-    info = args.path / "meta/info.json"
-    if not info.is_file():
-        parser.error(f"No local dataset at {args.path}. Save a successful episode first.")
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
     try:
-        if not demos.saved_counts(args.path):
-            parser.error("The dataset has no saved frames")
+        root = args.path or load_dataset_config().root
+        if not (root / "meta/info.json").is_file():
+            raise ValueError(f"No local dataset at {root}. Save a successful episode first.")
+        if not demos.saved_counts(root):
+            raise ValueError("The dataset has no saved frames")
         deltas = {"action": [i / demos.FPS for i in range(CHUNK)]}
-        dataset = LeRobotDataset(demos.REPO_ID, root=args.path, video_backend="pyav", delta_timestamps=deltas)
+        dataset = LeRobotDataset(demos.REPO_ID, root=root, video_backend="pyav", delta_timestamps=deltas)
         rows = dataset.hf_dataset.with_format("torch")
         if rows.num_rows != dataset.meta.total_frames:
-            parser.error("Hugging Face row count does not match LeRobot metadata")
+            raise ValueError("Hugging Face row count does not match LeRobot metadata")
         print(f"{dataset.num_episodes} episodes, {len(dataset)} Hugging Face rows at {dataset.fps} FPS")
-        for i, episode in enumerate(dataset.meta.episodes):
-            samples = check_episode(dataset, rows, episode)
-            if args.policies and i == 0:
-                check_policies(dataset, samples)
+        for episode in dataset.meta.episodes:
+            check_episode(dataset, rows, episode)
     except (IndexError, KeyError, OSError, ValueError, RuntimeError) as exc:
         parser.error(str(exc))
 

@@ -1,16 +1,14 @@
-"""Local settings for SO-101 teleoperation and dataset recording."""
+"""Settings for collecting and syncing demonstrations."""
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from sim.robot import ready_pose_from_degrees
-
 CONFIG_PATH = Path(__file__).resolve().with_name("config.json")
-ROBOT_CONFIG_PATH = CONFIG_PATH.parent.parent / "robot-config.json"
 
 
-def read_json_object(path):
+def read_config():
+    path = CONFIG_PATH
     try:
         config = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
@@ -18,14 +16,6 @@ def read_json_object(path):
     if not isinstance(config, dict) or not config:
         raise ValueError(f"{path.name} must contain a JSON object")
     return config
-
-
-def read_config():
-    return read_json_object(CONFIG_PATH)
-
-
-def read_robot_config():
-    return read_json_object(ROBOT_CONFIG_PATH)
 
 
 @dataclass(frozen=True)
@@ -62,8 +52,3 @@ def load_dataset_config():
     except ValueError as exc:
         raise ValueError(f"config.json: invalid Hugging Face dataset name. {exc}") from exc
     return config
-
-
-def load_ready_pose(model):
-    pose = read_robot_config().get("ready_pose_deg")
-    return ready_pose_from_degrees(model, pose, "robot-config.json: ready_pose_deg")

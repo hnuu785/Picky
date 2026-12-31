@@ -19,23 +19,23 @@ from huggingface_hub.utils.sha import git_hash
 
 from sim.task import PickyTask
 
-import demonstrations as demos
-import main
-from dataset_files import MUTABLE, dataset_files
-from dataset_hub import DatasetHub
-from settings import DatasetConfig, load_dataset_config
+from dataset import demonstrations as demos
+from dataset import main
+from dataset.dataset_files import MUTABLE, dataset_files
+from dataset.dataset_hub import DatasetHub
+from dataset.settings import DatasetConfig, load_dataset_config
 
 
 class TestDatasetConfig(unittest.TestCase):
     def setUp(self):
         self.path = Path(self.enterContext(TemporaryDirectory())) / "config.json"
-        self.enterContext(patch("settings.CONFIG_PATH", self.path))
+        self.enterContext(patch("dataset.settings.CONFIG_PATH", self.path))
         robot_path = self.path.with_name("robot-config.json")
         robot_path.write_text('{"port": null, "leader_id": "test"}')
-        self.enterContext(patch("settings.ROBOT_CONFIG_PATH", robot_path))
+        self.enterContext(patch("picky_robot.settings.ROBOT_CONFIG_PATH", robot_path))
 
     def test_local_default_and_named_dataset(self):
-        self.path.write_text('{"port": null}')
+        self.path.write_text('{"target_toy": "random"}')
         local = load_dataset_config()
         self.assertEqual(local, DatasetConfig("", "picky-plush", True))
         with self.assertRaisesRegex(ValueError, "username"):
@@ -67,13 +67,13 @@ class TestDatasetConfig(unittest.TestCase):
             events.append("flushed")
 
         with (
-            patch.dict("os.environ", MJPYTHON_BIN="mock"),
-            patch("dataset_hub.DatasetHub") as hub,
-            patch("recording.Recording", side_effect=session),
-            patch("main.PickyTask") as task,
-            patch("main.Teleop"),
-            patch("main.open_leader") as leader,
-            patch("main.show", side_effect=KeyboardInterrupt),
+            patch("dataset.main.use_mjpython") as viewer_launcher,
+            patch("dataset.main.DatasetHub") as hub,
+            patch("dataset.main.Recording", side_effect=session),
+            patch("dataset.main.PickyTask") as task,
+            patch("dataset.main.Teleop"),
+            patch("dataset.main.open_leader") as leader,
+            patch("dataset.main.show", side_effect=KeyboardInterrupt),
             patch("builtins.input") as prompt,
             patch("sys.argv", ["main.py", "--record"]),
         ):
@@ -84,12 +84,14 @@ class TestDatasetConfig(unittest.TestCase):
             hub.return_value.upload.side_effect = lambda: events.append("uploaded")
             leader.return_value.__exit__.side_effect = lambda *args: events.append("disconnected")
             main.main()
+            viewer_launcher.assert_called_once_with("-m", "dataset.main", "--record")
             self.assertEqual(events, ["checked", "disconnected", "flushed", "prompted", "uploaded"])
             self.assertIn("alice/picky-plush", prompt.call_args.args[0])
             self.assertIn("private", prompt.call_args.args[0])
             with patch("sys.argv", ["main.py", "--upload"]):
                 main.main()
             self.assertEqual(hub.return_value.upload.call_count, 2)
+            viewer_launcher.assert_called_once()
             task.assert_called_once()
             leader.assert_called_once()
             with patch("sys.argv", ["main.py", "--record", "--local-only"]):
@@ -102,12 +104,12 @@ class TestDatasetConfig(unittest.TestCase):
         with (
             patch.dict("os.environ", MJPYTHON_BIN="mock"),
             patch("sys.argv", ["main.py", "--record"]),
-            patch("dataset_hub.DatasetHub") as hub,
-            patch("recording.Recording") as session,
-            patch("main.PickyTask"),
-            patch("main.Teleop"),
-            patch("main.open_leader"),
-            patch("main.show"),
+            patch("dataset.main.DatasetHub") as hub,
+            patch("dataset.main.Recording") as session,
+            patch("dataset.main.PickyTask"),
+            patch("dataset.main.Teleop"),
+            patch("dataset.main.open_leader"),
+            patch("dataset.main.show"),
             patch("builtins.input") as prompt,
         ):
             hub.return_value.private = False
@@ -164,7 +166,7 @@ class TestDatasetHub(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())) / "restored"
         self.api = Mock(spec=HfApi)
-        self.enterContext(patch("dataset_hub.HfApi", return_value=self.api))
+        self.enterContext(patch("dataset.dataset_hub.HfApi", return_value=self.api))
         self.hub = DatasetHub(self.config, self.root)
         self.files = {}
         self.private = True

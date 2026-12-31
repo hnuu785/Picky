@@ -11,8 +11,8 @@ import numpy as np
 
 from sim.task import PickyTask
 
-from main import show
-from teleop import JOINTS, Teleop, load_leader_config, open_leader, resolve_port
+from sim.viewer import show
+from picky_robot.teleop import JOINTS, Teleop, load_leader_config, open_leader, resolve_port
 
 
 def action(*values):
@@ -23,7 +23,7 @@ class TestLeaderConfig(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.path = Path(directory) / "robot-config.json"
-        self.enterContext(patch("settings.ROBOT_CONFIG_PATH", self.path))
+        self.enterContext(patch("picky_robot.settings.ROBOT_CONFIG_PATH", self.path))
 
     def test_config_and_independent_overrides(self):
         self.path.write_text('{"port": "/dev/cu.usbmodem123", "leader_id": "test_arm"}')
@@ -115,7 +115,7 @@ class TestTeleop(unittest.TestCase):
         window.sync.side_effect = sync
         with (
             patch("mujoco.viewer.launch_passive", return_value=nullcontext(window)) as launch,
-            patch("main.time", monotonic=Mock(side_effect=iter(np.arange(100) * 0.01))),
+            patch("sim.viewer.time", monotonic=Mock(side_effect=iter(np.arange(100) * 0.01))),
         ):
             show(self.task, "overview", self.control)
         self.assertGreater(history[3][0], 0)
@@ -134,7 +134,7 @@ class TestTeleop(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.control.read()
 
-    @patch("teleop.usb_ports")
+    @patch("picky_robot.teleop.usb_ports")
     def test_port_selection(self, ports):
         for devices in ([], ["A", "B"]):
             ports.return_value = devices

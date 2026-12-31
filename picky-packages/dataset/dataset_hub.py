@@ -10,8 +10,8 @@ from huggingface_hub import CommitOperationAdd, HfApi
 from huggingface_hub.errors import GatedRepoError, RepositoryNotFoundError
 from huggingface_hub.utils.sha import git_hash, sha_fileobj
 
-from dataset_files import MUTABLE, dataset_files
-from settings import DatasetConfig
+from .dataset_files import MUTABLE, dataset_files
+from .settings import DatasetConfig
 
 SYNC_ERRORS = (HTTPError, OSError, RuntimeError, ValueError)
 

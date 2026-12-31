@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=71"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dataset"
+version = "0.1.0"
+description = "Shared demonstration collection and validation for Picky"
+requires-python = ">=3.12"
+dependencies = ["sim", "picky-robot", "lerobot[dataset]", "huggingface-hub", "httpx"]
+
+[tool.setuptools]
+packages = ["dataset"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+dataset = "."
+
+[tool.setuptools.package-data]
+dataset = ["config.json"]

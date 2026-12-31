@@ -13,23 +13,23 @@ import numpy as np
 
 from sim.task import PickyTask
 
-from demonstrations import FPS, TOYS, goal_vector, instruction, saved_counts
-from recording import Recording, choose_target, load_target_toy
-from settings import read_config
-from teleop import Teleop
+from dataset.demonstrations import FPS, TOYS, goal_vector, instruction, saved_counts
+from dataset.recording import Recording, choose_target, load_target_toy
+from dataset.settings import read_config
+from picky_robot.teleop import Teleop
 
 
 class TestTargets(unittest.TestCase):
     def test_target_setting_defaults_and_allowed_values(self):
-        with patch("recording.read_config", return_value={}):
+        with patch("dataset.recording.read_config", return_value={}):
             self.assertEqual(load_target_toy(), "random")
         for toy in ("random", *TOYS):
-            with self.subTest(toy=toy), patch("recording.read_config", return_value={"target_toy": toy}):
+            with self.subTest(toy=toy), patch("dataset.recording.read_config", return_value={"target_toy": toy}):
                 self.assertEqual(load_target_toy(), toy)
         for toy in (None, False, 0, "", "rabbit", ["bunny-plush"]):
             with (
                 self.subTest(toy=toy),
-                patch("recording.read_config", return_value={"target_toy": toy}),
+                patch("dataset.recording.read_config", return_value={"target_toy": toy}),
                 self.assertRaisesRegex(ValueError, "target_toy"),
             ):
                 load_target_toy()
@@ -79,14 +79,14 @@ class TestRecording(unittest.TestCase):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve() / "dataset"
         self.config = read_config()
         self.path = self.root.parent / "config.json"
-        self.enterContext(patch("settings.CONFIG_PATH", self.path))
+        self.enterContext(patch("dataset.settings.CONFIG_PATH", self.path))
         self.set_target("random")
         self.control = Teleop(self.task.model, Mock())
         self.control.target = self.task.ready_pose.copy()
         counts = Counter(dict.fromkeys(TOYS[1:], 1))
-        self.enterContext(patch("recording.saved_counts", return_value=counts))
-        self.pile = self.enterContext(patch("recording.randomize_pile"))
-        self.save = self.enterContext(patch("recording.save_success", return_value=12))
+        self.enterContext(patch("dataset.recording.saved_counts", return_value=counts))
+        self.pile = self.enterContext(patch("dataset.recording.randomize_pile"))
+        self.save = self.enterContext(patch("dataset.recording.save_success", return_value=12))
         self.recording = self.enterContext(Recording(self.task, self.root, seed=7))
         self.assertEqual(self.task.target, TOYS[0])
 

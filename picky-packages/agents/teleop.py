@@ -6,7 +6,7 @@ import numpy as np
 
 from sim.robot import ARM, JOINTS
 
-from settings import read_robot_config
+from .settings import read_robot_config
 
 ALIGN_TOLERANCE_DEG = 5
 

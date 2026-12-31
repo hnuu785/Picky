@@ -11,13 +11,13 @@ import numpy as np
 from sim.robot import JOINTS
 from sim.task import PickyTask
 
-from settings import load_ready_pose
+from picky_robot.settings import load_ready_pose
 
 
 class TestReadyPose(unittest.TestCase):
     def setUp(self):
         self.path = Path(self.enterContext(TemporaryDirectory())) / "robot-config.json"
-        self.enterContext(patch("settings.ROBOT_CONFIG_PATH", self.path))
+        self.enterContext(patch("picky_robot.settings.ROBOT_CONFIG_PATH", self.path))
         self.pose = dict(zip(JOINTS, [-5, -80, 20, 85, -90, 23], strict=True))
         self.write_pose(self.pose)
         self.task = PickyTask(ready_pose_loader=load_ready_pose)

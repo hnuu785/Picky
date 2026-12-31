@@ -6,10 +6,10 @@ SO-101이 L자형 바구니에 쌓인 봉제인형 12개 중 목표 인형을 �
 | --- | --- |
 | [`scene.xml`](scene.xml), [`assets/`](assets) | SO-101 모델, 바구니와 수거함, 인형, 조명과 카메라 위치 |
 | [`task.py`](task.py), [`pile.py`](pile.py), [`robot.py`](robot.py) | 물리 진행, 재배치, 관절과 준비 자세, 성공 및 실패 판정 |
-| [`camera.py`](camera.py), [`wrist_view.py`](wrist_view.py) | RGB 영상, Segmentation(영역 분할), 뷰 선택, 손목 화면과 목표 표시 |
+| [`camera.py`](camera.py), [`wrist_view.py`](wrist_view.py), [`viewer.py`](viewer.py) | RGB 영상, Segmentation(영역 분할), 뷰 선택, 손목 화면과 목표 표시 |
 | [`build_scene.py`](build_scene.py), [`tools/`](tools) | 장면 생성과 에셋 변환 |
 
-[ACT](../agents/act/README.md)는 `sim`을 불러와 장면을 표시하고 SO-101 Leader(조작용 로봇 팔)의 입력, 녹화 세션, Dataset(데이터셋) 저장과 Hub(원격 저장소) 동기화를 관리합니다. 장비와 준비 자세는 [공통 로봇 설정](../agents/robot-config.json)에 있습니다.
+[ACT 조작 도구](../agents/act/README.md)와 [시연 수집 도구](../dataset/README.md)가 같은 MuJoCo 화면을 사용합니다. 장비와 준비 자세는 [공통 로봇 설정](../agents/robot-config.json)에 있습니다.
 
 ## 시작하기
 
@@ -21,7 +21,7 @@ SO-101이 L자형 바구니에 쌓인 봉제인형 12개 중 목표 인형을 �
 python -c "from sim.task import PickyTask; task = PickyTask(); task.step(); print(len(task.toys), 'toys')"
 ```
 
-화면에서 확인하려면 `picky-packages/agents/act`에서 `python main.py`를 실행합니다. 같은 위치에서 `python main.py --render`로 카메라 이미지 다섯 장을 저장할 수 있습니다. Leader(조작용 로봇 팔) 연결과 시연 저장에 필요한 의존성은 [ACT 설치 안내](../agents/act/README.md#실행)를 참고합니다.
+화면에서 확인하려면 [설치 안내](../../README.md#저장소와-picky-환경-준비)에 따라 공통 로봇 제어 패키지까지 설치한 뒤 `picky-packages/agents/act`에서 `python main.py`를 실행합니다. 같은 위치에서 `python main.py --render`로 카메라 이미지 다섯 장을 저장할 수 있습니다.
 
 ## 배치와 성공 기준
 
@@ -31,7 +31,7 @@ python -c "from sim.task import PickyTask; task = PickyTask(); task.step(); prin
 - `Third-Cam`은 로봇 오른쪽 앞 삼각대의 높이 650 mm에서 바구니 쪽을 내려다봅니다. 수직 아래 방향에서 20° 기울여 로봇이 화면 아래쪽에, 수거함이 오른쪽 위에 보이도록 설정했습니다. 각도를 바꾸려면 `build_scene.py`의 `THIRD_TILT_DEG`를 수정한 뒤 장면을 다시 생성합니다. `wrist_cam`은 SO-101 손목 움직임을 따릅니다. 삼각대는 외형만 표현하며 충돌은 계산하지 않습니다.
 - `task.py`의 `PickyTask.step()`은 2 ms씩 진행합니다. 인형이 로봇과 떨어져 수거함 바닥에 접촉하고 선속도 25 mm/s 이하, 각속도 1 rad/s 이하인 상태를 연속 0.3초 유지하면 인형 이름을 반환합니다. 그전에는 `None`을 반환합니다. 최초 성공은 `reset()`까지 유지됩니다.
 - 성공 판정은 수거함 안에서 인형이 놓인 최종 상태를 기준으로 합니다. 목표를 지정한 경우 다른 인형을 놓거나 여러 개를 함께 놓으면 실패합니다.
-- `PickyTask.reset()`은 `ready` Keyframe(준비 자세)에서 로봇 자세와 인형 배치를 복원합니다. `picky-packages/agents/act`에서 실행하면 호출자가 전달한 준비 자세 로더를 통해 `agents/robot-config.json`의 최신 관절 각도를 적용합니다.
+- `PickyTask.reset()`은 `ready` Keyframe(준비 자세)에서 로봇 자세와 인형 배치를 복원합니다. ACT 조작과 Dataset(데이터셋) 수집 명령은 `agents/robot-config.json`에서 최신 관절 각도를 읽어 적용합니다.
 
 ## 장면 재생성
 
@@ -65,7 +65,4 @@ uv run --isolated --python 3.12 --with vhacdx==0.1.1 --with numpy --with pillow 
 
 ```sh
 python -m unittest discover -s picky-packages/sim/tests -v
-(cd picky-packages/agents/act && python -m unittest -v)
 ```
-
-두 번째 명령은 ACT의 조작과 녹화 흐름을 검사합니다.

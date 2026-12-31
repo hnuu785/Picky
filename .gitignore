@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 *.egg-info/
 /picky-packages/sim/build/
+/picky-packages/agents/build/
+/picky-packages/dataset/build/
 
 # Next.js
 node_modules/
