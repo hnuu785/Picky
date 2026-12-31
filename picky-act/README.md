@@ -118,7 +118,7 @@ python main.py --teleop --port /dev/cu.usbmodem1234 --leader-id pickagent_leader
 
 ### 녹화 절차
 
-`picky-act`에서 보정된 SO-101 Leader를 연결한 뒤 실행합니다. 기존 `picky` 환경의 LeRobot과 Hugging Face Datasets를 사용합니다. LeRobot 0.6.2와 Datasets 4.8.5에서 확인했습니다.
+`picky-act`에서 보정된 SO-101 Leader를 연결한 뒤 실행합니다. [requirements.txt](../requirements.txt)에 고정된 LeRobot과 함께 설치되는 Hugging Face Datasets를 사용합니다.
 
 ```sh
 python main.py --record
@@ -200,7 +200,11 @@ python check_dataset.py outputs/trial-01 --policies
 
 - 한 종류만 집는 ACT를 학습할 때는 해당 인형의 시연만 선택하고 모델 입력에서 `observation.environment_state`를 제외합니다. 학습과 추론 모두 두 카메라 영상과 관절값만 사용합니다. `target_toy`는 수집 목표만 정하므로 학습 입력은 별도로 설정해야 합니다. 경계 상자와 목표 정보는 Dataset에 그대로 저장됩니다.
 - SmolVLA는 영어 `task`와 두 카메라, 관절값을 사용합니다. `lerobot/smolvla_base`로 Fine-tuning(미세 조정)할 때는 `--rename_map='{"observation.images.third_cam":"observation.images.camera1","observation.images.wrist_cam":"observation.images.camera2"}'`로 입력 이름을 맞춥니다.
-- 로컬 학습용 LeRobot 설정은 `--dataset.repo_id=local/picky-plush --dataset.root=outputs/picky-plush --dataset.video_backend=pyav`입니다. 학습 환경에는 저장소 루트에서 `python -m pip install -e './lerobot[core_scripts,feetech,training,smolvla]'`로 추가 의존성을 설치할 수 있습니다. 수집과 검증에는 사전 학습 모델이 필요하지 않습니다.
+- 로컬 학습용 LeRobot 설정은 `--dataset.repo_id=local/picky-plush --dataset.root=outputs/picky-plush --dataset.video_backend=pyav`입니다. 학습 환경에서는 `picky`를 활성화한 뒤 저장소 루트에서 아래 명령을 실행해 같은 LeRobot commit(커밋)의 `training`과 `smolvla` 의존성을 추가합니다. 수집과 검증에는 사전 학습 모델이 필요하지 않습니다.
+
+  ```sh
+  python -m pip install -r requirements.txt "lerobot[training,smolvla] @ git+https://github.com/huggingface/lerobot.git@c2a086e24fa20911bf060ee5cffbc0e1dbfd96ad"
+  ```
 
 ## 배치와 성공 기준
 

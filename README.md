@@ -25,13 +25,11 @@ conda --version
 Git이 설치된 터미널에서 저장소를 받습니다.
 
 ```sh
-git clone --branch develop --recurse-submodules https://github.com/hnuu785/Picky.git
+git clone --branch develop https://github.com/hnuu785/Picky.git
 cd Picky
 ```
 
-이미 `--recurse-submodules` 없이 clone했다면 저장소 루트에서 `git submodule update --init --recursive`를 실행해 LeRobot을 받아옵니다.
-
-저장소 루트에서 `picky` 환경을 만들면 FastAPI, Gemini SDK, MuJoCo, LeRobot이 한 번에 설치됩니다.
+저장소 루트에서 `picky` 환경을 만들면 FastAPI, Gemini SDK, MuJoCo, LeRobot이 한 번에 설치됩니다. pip는 [requirements.txt](requirements.txt)에 고정된 LeRobot commit(커밋)을 GitHub에서 받아 설치합니다.
 
 ```sh
 conda env create -f environment.yml
@@ -60,7 +58,7 @@ docker compose up --build --wait
 | `picky-fe/` | 웹 화면과 `/api` 요청 전달 | Next.js, Node.js 24, npm |
 | `picky-be/` | API 서버 | FastAPI, Python 3.12 |
 | `picky-agent/` | Gemini Robotics ER 2 클라이언트 초기화 | Conda `picky` |
-| `lerobot/` | SO-101과 카메라 연결 도구 | Git 서브모듈, Conda `picky` |
+| LeRobot | SO-101과 카메라 연결, Dataset(데이터셋) 수집 | Conda `picky` |
 
 ## Agent와 MuJoCo
 

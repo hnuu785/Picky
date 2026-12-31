@@ -15,11 +15,7 @@ cd Picky
 git switch develop
 ```
 
-`develop`으로 이동한 뒤, 해당 브랜치에 기록된 버전의 LeRobot을 받습니다.
-
-```sh
-git submodule update --init --recursive
-```
+`develop`으로 이동한 뒤 [설치 안내](README.md#저장소와-picky-환경-준비)에 따라 `picky` 환경을 만들거나 갱신합니다. LeRobot은 해당 브랜치의 `requirements.txt`에 고정된 commit(커밋)에서 설치됩니다.
 
 `origin`은 clone할 때 등록되는 GitHub 원격 저장소의 이름입니다.
 
