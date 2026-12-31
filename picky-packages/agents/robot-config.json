@@ -1,12 +1,6 @@
 {
   "port": "/dev/tty.usbmodem5B901500181",
   "leader_id": "pickagent_leader",
-  "target_toy": "random",
-  "huggingface": {
-    "username": "hnuu",
-    "dataset_name": "picky-1",
-    "private": true
-  },
   "ready_pose_deg": {
     "shoulder_pan": -5,
     "shoulder_lift": -80,

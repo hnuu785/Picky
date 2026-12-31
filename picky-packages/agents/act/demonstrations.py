@@ -6,12 +6,14 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from settings import JOINTS
+from sim.camera import CAMERA_HEIGHT as HEIGHT
+from sim.camera import CAMERA_WIDTH as WIDTH
+from sim.camera import capture_observation, observation_renderer
+from sim.robot import JOINTS
 
 DEFAULT_ROOT = Path(__file__).resolve().parent / "outputs" / "picky-plush"
 REPO_ID = "local/picky-plush"
 FPS = 20
-HEIGHT, WIDTH = 480, 640
 THIRD = "observation.images.third_cam"
 WRIST = "observation.images.wrist_cam"
 ENV = "observation.environment_state"
@@ -85,18 +87,6 @@ def saved_counts(root):
     return counts
 
 
-def visible_bodies(renderer, model):
-    """Per-pixel body IDs for the scene currently loaded into the renderer."""
-    renderer.enable_segmentation_rendering()
-    try:
-        seg = renderer.render()
-    finally:
-        renderer.disable_segmentation_rendering()
-    ids, kinds = seg[:, :, 0], seg[:, :, 1]
-    valid = (kinds == mj.mjtObj.mjOBJ_GEOM) & (ids >= 0)
-    return np.where(valid, model.geom_bodyid[np.where(valid, ids, 0)], -1)
-
-
 def goal_vector(bodies, body_id, target_id):
     """Visible box in top-left image coordinates, visibility bit and stable target ID."""
     goal = np.zeros(5 + len(TOYS), dtype=np.float32)
@@ -134,18 +124,16 @@ def save_success(root, model, target, seed, frames, progress, repo_id=REPO_ID):
         target_id = TOYS.index(target)
         body = model.body(target).id
         positions = [model.joint(name).qposadr[0] for name in JOINTS]
-        with mj.Renderer(model, height=HEIGHT, width=WIDTH) as renderer:
+        with observation_renderer(model) as renderer:
             for n, (qpos, action, ctrl) in enumerate(frames):
                 data.qpos[:] = qpos
                 mj.mj_forward(model, data)
-                renderer.update_scene(data, camera="Third-Cam")
-                third = renderer.render()
-                goal = goal_vector(visible_bodies(renderer, model), body, target_id)
-                renderer.update_scene(data, camera="wrist_cam")
+                third, wrist, bodies = capture_observation(renderer, model, data)
+                goal = goal_vector(bodies, body, target_id)
                 dataset.add_frame(
                     {
                         THIRD: third,
-                        WRIST: renderer.render(),
+                        WRIST: wrist,
                         "observation.state": qpos[positions].astype(np.float32),
                         "action": action.astype(np.float32),
                         "applied_ctrl": ctrl.astype(np.float32),

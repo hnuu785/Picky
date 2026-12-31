@@ -17,18 +17,22 @@ from huggingface_hub.errors import RepositoryNotFoundError
 from huggingface_hub.hf_api import BlobLfsInfo, RepoSibling
 from huggingface_hub.utils.sha import git_hash
 
+from sim.task import PickyTask
+
 import demonstrations as demos
 import main
 from dataset_files import MUTABLE, dataset_files
 from dataset_hub import DatasetHub
 from settings import DatasetConfig, load_dataset_config
-from task import PickyTask
 
 
 class TestDatasetConfig(unittest.TestCase):
     def setUp(self):
         self.path = Path(self.enterContext(TemporaryDirectory())) / "config.json"
         self.enterContext(patch("settings.CONFIG_PATH", self.path))
+        robot_path = self.path.with_name("robot-config.json")
+        robot_path.write_text('{"port": null, "leader_id": "test"}')
+        self.enterContext(patch("settings.ROBOT_CONFIG_PATH", robot_path))
 
     def test_local_default_and_named_dataset(self):
         self.path.write_text('{"port": null}')
@@ -54,7 +58,7 @@ class TestDatasetConfig(unittest.TestCase):
                 load_dataset_config()
 
     def test_record_flushes_before_upload_and_retry_needs_no_leader(self):
-        self.path.write_text('{"port":null,"leader_id":"test","huggingface":{"username":"alice"}}')
+        self.path.write_text('{"huggingface":{"username":"alice"}}')
         events = []
 
         @contextmanager
@@ -94,7 +98,7 @@ class TestDatasetConfig(unittest.TestCase):
             prompt.assert_called_once()
 
     def test_record_skips_upload_unless_explicitly_confirmed(self):
-        self.path.write_text('{"port":null,"leader_id":"test","huggingface":{"username":"alice"}}')
+        self.path.write_text('{"huggingface":{"username":"alice"}}')
         with (
             patch.dict("os.environ", MJPYTHON_BIN="mock"),
             patch("sys.argv", ["main.py", "--record"]),
@@ -124,7 +128,7 @@ class TestDatasetConfig(unittest.TestCase):
             main.main()
             hub.return_value.upload.assert_called_once()
             prompt.reset_mock()
-            self.path.write_text('{"port":null,"leader_id":"test"}')
+            self.path.write_text('{"target_toy":"random"}')
             main.main()
             prompt.assert_not_called()
             hub.return_value.upload.assert_called_once()
@@ -146,7 +150,7 @@ class TestDatasetHub(unittest.TestCase):
         task = PickyTask()
         data = task.data
         frames = [(data.qpos.copy(), data.ctrl.copy(), data.ctrl.copy())] * 4
-        with patch("demonstrations.mj.Renderer") as renderer:
+        with patch("sim.camera.mj.Renderer") as renderer:
             renderer.return_value.__enter__.return_value.render.return_value = np.zeros(
                 (demos.HEIGHT, demos.WIDTH, 3), dtype=np.uint8
             )

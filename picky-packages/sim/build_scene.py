@@ -1,5 +1,6 @@
 """Build the portable MJCF and settle the twelve rigid toys with MuJoCo."""
 
+import argparse
 import json
 import math
 import xml.etree.ElementTree as ET
@@ -9,7 +10,8 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from settings import load_ready_pose, set_ready_pose
+from .camera import THIRD_CAMERA
+from .robot import DEFAULT_READY_POSE_DEG, ready_pose_from_degrees, set_ready_pose
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
@@ -20,7 +22,7 @@ CATALOG = json.loads((PLUSH / "catalog.json").read_text())
 LEFT, RIGHT, FRONT, BACK = -0.110, 0.110, 0.12, 0.34
 DIV_X, DIV_Y = 0.004, 0.234
 WALL, FLOOR, RIM, BIN_RIM = 0.005, 0.005, 0.070, 0.113
-THIRD = "Third-Cam"
+THIRD = THIRD_CAMERA
 THIRD_TILT_DEG = 20  # From vertical, toward the tripod.
 
 # Each row specifies a drop point, yaw, backward tilt, longest dimension and layer.
@@ -299,7 +301,7 @@ def compile_xml(root):
     return mj.MjModel.from_xml_string(ET.tostring(source, encoding="unicode"))
 
 
-def build():
+def build(ready_pose_deg=DEFAULT_READY_POSE_DEG):
     root = make_xml()
     # Use tall guides only during loading so toys cannot bounce out on landing.
     loader = deepcopy(root)
@@ -318,7 +320,7 @@ def build():
     model = compile_xml(root)
     data = mj.MjData(model)
     data.qpos[:] = pile
-    ready = load_ready_pose(model)
+    ready = ready_pose_from_degrees(model, ready_pose_deg)
     set_ready_pose(data, ready)
     mj.mj_step(model, data, nstep=3500)
     if not np.isfinite(data.qpos).all() or data.warning.number.any():
@@ -343,5 +345,21 @@ def build():
     )
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, help="Read ready_pose_deg from a JSON file")
+    args = parser.parse_args()
+    if args.config is None:
+        build()
+        return
+    try:
+        config = json.loads(args.config.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            parser.error(f"{args.config} must contain a JSON object")
+        build(config.get("ready_pose_deg"))
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
+
 if __name__ == "__main__":
-    build()
+    main()

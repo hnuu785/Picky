@@ -4,11 +4,11 @@ AI Agent와 SO-101 로봇팔을 이용한 자연어 기반 pick & place 프로�
 
 **팀원은 작업을 시작하기 전에 [Git 협업 가이드](GITGUIDE.md)를 반드시 읽어 주세요.**
 
-현재 실행 범위는 웹 기본 화면, API 상태 확인, Agent 초기화까지입니다. MuJoCo는 Conda 환경에 포함되어 있어 이후 시뮬레이션 개발에 사용할 수 있습니다.
+웹 기본 화면, API 상태 확인, Agent 초기화와 별도로 MuJoCo에서 SO-101 작업을 실행하고 시연 데이터를 수집할 수 있습니다.
 
 ## Conda 설치
 
-Agent, LeRobot, MuJoCo를 PC에서 실행하려면 Conda가 필요합니다. [Miniforge 공식 설치 안내](https://github.com/conda-forge/miniforge#install)에서 운영체제와 CPU에 맞는 설치 파일을 받으세요.
+이 문서는 Agent(에이전트), LeRobot, MuJoCo를 함께 실행하는 Conda 환경을 기준으로 합니다. [Miniforge 공식 설치 안내](https://github.com/conda-forge/miniforge#install)에서 운영체제와 CPU에 맞는 설치 파일을 받으세요.
 
 - **macOS**에서는 `.pkg` 설치 파일을 실행한 뒤 새 터미널을 엽니다.
 - **Windows**에서는 `.exe` 설치 파일을 실행한 뒤 시작 메뉴에서 **Miniforge Prompt**를 엽니다.
@@ -29,14 +29,14 @@ git clone --branch develop https://github.com/hnuu785/Picky.git
 cd Picky
 ```
 
-저장소 루트에서 `picky` 환경을 만들면 FastAPI, Gemini SDK, MuJoCo, LeRobot이 한 번에 설치됩니다. pip는 [requirements.txt](requirements.txt)에 고정된 LeRobot commit(커밋)을 GitHub에서 받아 설치합니다.
+저장소 루트에서 `picky` 환경을 만들면 FastAPI, Gemini SDK, LeRobot과 로컬 `sim` 패키지가 설치됩니다. LeRobot의 commit(커밋)은 [requirements.txt](requirements.txt)에, MuJoCo 버전은 [시뮬레이션 패키지 설정](picky-packages/sim/pyproject.toml)에 고정합니다.
 
 ```sh
 conda env create -f environment.yml
 conda activate picky
 ```
 
-이미 `picky` 환경이 있다면 `conda env update -n picky -f environment.yml`로 의존성을 한 번에 갱신합니다.
+이미 `picky` 환경이 있다면 저장소 루트에서 `conda env update -n picky -f environment.yml`을 실행해 `sim`을 설치하고 의존성을 갱신합니다. 이전 이름으로 설치했다면 `picky` 환경을 활성화한 뒤 `python -m pip uninstall picky-sim`으로 기존 패키지를 제거하고 갱신합니다.
 
 ## 빠른 시작
 
@@ -46,8 +46,8 @@ conda activate picky
 docker compose up --build --wait
 ```
 
-- Picky 웹 화면은 <http://localhost:3000>에서 엽니다.
-- API 상태는 <http://localhost:3000/api/health>에서 확인합니다. `{"status":"ok"}`가 나오면 웹을 통한 API 연결도 정상입니다.
+- 기본 포트에서 Picky 웹 화면은 <http://localhost:3000>에서 엽니다. 포트를 바꾸려면 루트 `.env`의 `PICKY_WEB_PORT`를 설정합니다.
+- API 상태는 웹 주소에 `/api/health`를 붙여 확인합니다. `{"status":"ok"}`가 나오면 웹을 통한 API 연결도 정상입니다.
 
 종료하려면 저장소 루트에서 `docker compose stop`을 실행합니다.
 
@@ -57,26 +57,28 @@ docker compose up --build --wait
 | --- | --- | --- |
 | `picky-fe/` | 웹 화면과 `/api` 요청 전달 | Next.js, Node.js 24, npm |
 | `picky-be/` | API 서버 | FastAPI, Python 3.12 |
-| `picky-agent/` | Gemini Robotics ER 2 클라이언트 초기화 | Conda `picky` |
-| LeRobot | SO-101과 카메라 연결, Dataset(데이터셋) 수집 | Conda `picky` |
+| [`picky-packages/agents/`](picky-packages/agents/README.md) | ACT, GPT, Gemini, Smol-VLA의 모델별 코드와 문서, SO-101 공통 설정 | Conda `picky` |
+| [`picky-packages/sim/`](picky-packages/sim/README.md) | MuJoCo 장면과 에셋, 물리, 카메라, 성공 판정 | Python 패키지 `sim` |
+
+ACT의 시연 수집 도구는 `sim`을 사용합니다. 장면과 성공 기준은 [sim 안내](picky-packages/sim/README.md), 장비와 준비 자세는 [공통 로봇 설정](picky-packages/agents/robot-config.json), 조작과 녹화 방법은 [ACT 안내](picky-packages/agents/act/README.md)에서 확인할 수 있습니다.
 
 ## Agent와 MuJoCo
 
-저장소 루트에서 MuJoCo 설치를 확인합니다.
+저장소 루트에서 MuJoCo 장면이 로드되는지 확인합니다.
 
 ```sh
-python -c "import mujoco; print(mujoco.__version__)"
+python -c "from sim.task import PickyTask; print(len(PickyTask().toys), 'toys')"
 ```
 
 Agent를 확인하려면 루트에 `.env`가 없는 경우 [.env.example](.env.example)을 `.env`로 복사하고 `GEMINI_API_KEY`를 입력합니다. 키는 로컬 `.env`에 보관합니다.
 
 ```sh
-python picky-agent/main.py
+python picky-packages/agents/gemini/main.py
 ```
 
-Agent 명령은 클라이언트 초기화 결과를 출력한 뒤 종료합니다.
+Agent 명령은 클라이언트 초기화 결과를 출력한 뒤 종료합니다. `--robot`을 붙이면 LeRobot과 카메라, Serial(직렬 통신)용 Python 모듈도 불러옵니다. 두 실행 모두 `GEMINI_API_KEY`가 필요합니다.
 
-## 웹·API 소스 수정
+## 웹과 API 소스 수정
 
 Docker Compose를 중지한 다음, 저장소 루트에서 FastAPI 개발 서버를 시작합니다.
 
@@ -94,21 +96,19 @@ npm run dev
 
 ### SO-101과 카메라 연결
 
-장비를 연결할 PC에서 `picky` 환경을 활성화한 뒤, 저장소 루트에서 LeRobot 로딩을 확인합니다.
+장비를 연결한 PC에서 `picky` 환경을 활성화한 뒤, 저장소 루트에서 포트와 카메라 ID를 확인합니다.
 
 ```sh
-python picky-agent/main.py --robot
+lerobot-find-port
+lerobot-find-cameras opencv
 ```
 
-장비를 연결한 뒤 `lerobot-find-port`로 SO-101 포트를, `lerobot-find-cameras opencv`로 카메라 ID를 확인합니다. 카메라 명령이 저장한 테스트 프레임은 `outputs/`에서 볼 수 있습니다. [LeRobot SO-101 안내](https://huggingface.co/docs/lerobot/so101)
+카메라 명령이 저장한 테스트 프레임은 기본적으로 `outputs/captured_images/`에서 볼 수 있습니다. 장비 보정은 [LeRobot SO-101 안내](https://huggingface.co/docs/lerobot/so101)를, Leader(조작용 로봇 팔)로 시뮬레이션을 조작하는 방법은 [ACT 안내](picky-packages/agents/act/README.md#so-101-teleoperation원격-조작)를 참고합니다.
 
 ## LAN 배포와 서버 교체
 
-SO-101과 카메라가 연결된 PC 한 대에서 웹과 API를 실행합니다. 서버 PC에서 장비용 Conda 환경을 준비하고, 루트 `.env`에 `PICKY_BIND_HOST=0.0.0.0`을 설정합니다. 방화벽에서 같은 네트워크의 웹 포트 접근을 허용한 뒤 `docker compose up --build --wait`를 실행합니다. 팀원은 `http://<서버-PC의-LAN-IP>:3000`으로 접속합니다. Gemini를 사용할 때는 장비 PC에 인터넷 연결이 필요합니다.
+현재 Docker Compose는 웹 화면과 FastAPI 상태 확인용 서버를 실행합니다. Gemini 초기화, 장비 점검, 시연 수집은 위 안내에 따라 별도로 실행합니다.
 
-다른 팀원 PC로 서버를 옮길 때는 다음 순서로 진행합니다.
+팀원에게 웹 화면을 공유하려면 서버의 루트 `.env`에 `PICKY_BIND_HOST=0.0.0.0`을 설정합니다. 방화벽에서 같은 네트워크의 웹 포트 접근을 허용한 뒤 `docker compose up --build --wait`를 실행합니다. 팀원은 `http://<서버-PC의-LAN-IP>:3000`으로 접속합니다. `PICKY_WEB_PORT`를 바꿨다면 해당 포트를 사용합니다.
 
-1. 새 PC에 기존 서버와 같은 Git 커밋을 받고 Docker와 Conda `picky`를 준비합니다. 새 PC의 `.env`에 접속 설정과 Gemini 키를 입력합니다.
-2. 기존 서버에서 `docker compose stop`을 실행한 뒤 SO-101과 카메라를 새 PC에 연결합니다.
-3. 기존 로봇 ID를 그대로 쓴다면 `<robot-id>.json` 보정 파일을 옮깁니다. 현재 LeRobot의 기본 경로는 `~/.cache/huggingface/lerobot/calibration/robots/so_follower/`입니다. 새 PC의 시리얼 포트와 카메라 ID는 다시 확인합니다.
-4. 새 PC에서 Compose를 실행하고, 같은 네트워크의 다른 PC에서 웹과 `/api/health`를 확인한 뒤 새 주소를 팀에 공유합니다.
+웹과 API를 다른 PC로 옮길 때는 같은 Git commit(커밋)과 Docker를 준비하고 루트 `.env`에 접속 설정을 옮깁니다. 새 PC에서 Compose를 실행한 뒤 다른 PC에서 웹과 `/api/health`를 확인하고 새 주소를 공유합니다.

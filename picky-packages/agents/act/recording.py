@@ -4,7 +4,6 @@ from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 
-import mujoco as mj
 import numpy as np
 
 from demonstrations import (
@@ -16,7 +15,7 @@ from demonstrations import (
     save_success,
     saved_counts,
 )
-from pile import randomize_pile
+from sim.pile import randomize_pile
 from settings import read_config
 
 
@@ -138,33 +137,3 @@ class Recording:
             return f"{line}\nMatch Leader to Goal, then press P to record"
         phase = "REC" if mode == "running" else "Paused"
         return f"{line}\n{phase}   {len(self.frames) // FPS}s     /     P  pause or resume     R  discard"
-
-    def mark_target(self, window, visible):
-        """Draw brackets only in the live Third-Cam, even for a fully buried toy."""
-        with window.lock():
-            scene = window.user_scn
-            scene.ngeom = 0
-            if not visible:
-                return
-            data = self.task.data
-            cam = data.cam("Third-Cam")
-            # Bring the marker forward along the camera ray to avoid occlusion.
-            center = cam.xpos + 0.4 * (data.body(self.task.target).xipos - cam.xpos)
-            right, up = cam.xmat.reshape(3, 3).T[:2] * 0.016
-            line = mj.mjtGeom.mjGEOM_LINE
-            for x in (right, -right):
-                for y in (up, -up):
-                    corner = center + x + y
-                    for direction in (x, y):
-                        geom = scene.geoms[scene.ngeom]
-                        mj.mjv_initGeom(
-                            geom,
-                            line,
-                            np.zeros(3),
-                            corner,
-                            np.eye(3).ravel(),
-                            np.array([0.1, 1, 0.55, 1], dtype=np.float32),
-                        )
-                        mj.mjv_connector(geom, line, 4, corner, corner - 0.55 * direction)
-                        geom.emission = 1
-                        scene.ngeom += 1

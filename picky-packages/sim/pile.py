@@ -3,8 +3,8 @@
 import mujoco as mj
 import numpy as np
 
-from settings import set_ready_pose
-from task import SCENE
+from .robot import set_ready_pose
+from .task import SCENE
 
 # Three columns fit in the L. Offset the upper toys so they bridge the lower ones.
 # Coordinates in metres, in the same world frame as the basket in scene.xml.

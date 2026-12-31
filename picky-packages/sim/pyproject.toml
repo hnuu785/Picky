@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=71"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sim"
+version = "0.1.0"
+description = "Picky's SO-101 pick-and-place simulation in MuJoCo"
+requires-python = ">=3.12"
+dependencies = [
+    "mujoco==4.0.1",
+    "numpy>=2",
+    "pillow>=10",
+]
+
+[tool.setuptools]
+packages = ["sim"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+sim = "."
+
+[tool.setuptools.package-data]
+sim = [
+    "scene.xml",
+    "CREDITS.md",
+    "assets/plush/*.json",
+    "assets/plush/*/*.obj",
+    "assets/plush/*/*.mtl",
+    "assets/plush/*/*.png",
+    "assets/plush/*/*.xml",
+    "assets/so101/LICENSE",
+    "assets/so101/*.xml",
+    "assets/so101/assets/*.stl",
+]

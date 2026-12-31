@@ -4,24 +4,26 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from settings import ARM, JOINTS, read_config
+from sim.robot import ARM, JOINTS
+
+from settings import read_robot_config
 
 ALIGN_TOLERANCE_DEG = 5
 
 
 def load_leader_config(port=None, leader_id=None):
     """Use command-line overrides for this run only."""
-    config = read_config()
+    config = read_robot_config()
     if "port" not in config:
-        raise ValueError("config.json must contain an object with port and leader_id")
+        raise ValueError("robot-config.json must contain an object with port and leader_id")
     if port is None:
         port = config["port"]
     if leader_id is None:
         leader_id = config.get("leader_id")
     if port is not None and (not isinstance(port, str) or not port.strip()):
-        raise ValueError("config.json: port must be a serial device name or null for auto-detection")
+        raise ValueError("robot-config.json: port must be a serial device name or null for auto-detection")
     if not isinstance(leader_id, str) or not leader_id.strip():
-        raise ValueError("config.json: leader_id must be a non-empty LeRobot calibration ID")
+        raise ValueError("robot-config.json: leader_id must be a non-empty LeRobot calibration ID")
     return port.strip() if port is not None else None, leader_id.strip()
 
 
@@ -43,7 +45,7 @@ def resolve_port(port):
         raise ConnectionError("No USB serial port found. Connect the SO-101 Leader and check its power.")
     if len(ports) != 1:
         raise ConnectionError(
-            f"Multiple USB ports: {', '.join(ports)}. Set port in config.json or use --port."
+            f"Multiple USB ports: {', '.join(ports)}. Set port in robot-config.json or use --port."
         )
     return ports[0]
 

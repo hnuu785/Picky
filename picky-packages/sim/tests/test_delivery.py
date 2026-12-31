@@ -5,7 +5,7 @@ import unittest
 import mujoco as mj
 import numpy as np
 
-from task import HOLD_SECONDS, PickyTask
+from sim.task import HOLD_SECONDS, PickyTask
 
 
 class TestDelivery(unittest.TestCase):

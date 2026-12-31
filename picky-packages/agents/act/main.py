@@ -11,11 +11,13 @@ from pathlib import Path
 
 import mujoco as mj
 
-from task import PickyTask
-from teleop import Teleop, load_leader_config, open_leader, usb_ports
-from wrist_view import WristInset
+from sim.camera import THIRD_CAMERA, VIEWS, WRIST_CAMERA, draw_target_marker, render_views, select_view
+from sim.task import PickyTask
+from sim.wrist_view import WristInset
 
-VIEWS = ("overview", "Third-Cam", "wrist_cam", "basket_view", "workcell")
+from settings import load_ready_pose
+from teleop import Teleop, load_leader_config, open_leader, usb_ports
+
 OUTPUT = Path(__file__).resolve().parent / "outputs"
 
 
@@ -23,12 +25,10 @@ def render(task):
     from PIL import Image
 
     OUTPUT.mkdir(exist_ok=True)
-    with mj.Renderer(task.model, height=1200, width=1600) as renderer:
-        for view in VIEWS:
-            renderer.update_scene(task.data, camera=view)
-            path = OUTPUT / f"{view}.png"
-            Image.fromarray(renderer.render()).save(path)
-            print(path)
+    for view, image in render_views(task.model, task.data):
+        path = OUTPUT / f"{view}.png"
+        Image.fromarray(image).save(path)
+        print(path)
 
 
 def show(task, initial, control=None, recording=None):
@@ -42,18 +42,11 @@ def show(task, initial, control=None, recording=None):
         ) as window,
         WristInset(model) as inset,
     ):
-        show_wrist = initial == "Third-Cam"
+        show_wrist = initial == THIRD_CAMERA
 
         def select(name):
             with window.lock():
-                if name == "free":
-                    window.cam.type = mj.mjtCamera.mjCAMERA_FREE
-                    window.cam.lookat[:] = [0, 0.14, 0.14]
-                    window.cam.distance = 0.72
-                    window.cam.azimuth, window.cam.elevation = 48, -40
-                else:
-                    window.cam.type = mj.mjtCamera.mjCAMERA_FIXED
-                    window.cam.fixedcamid = model.camera(name).id
+                select_view(window.cam, model, name)
 
         select(initial)
         initial_mode = "align" if control is not None else "paused"
@@ -84,8 +77,8 @@ def show(task, initial, control=None, recording=None):
                     current = VIEWS[(VIEWS.index(current) + 1) % len(VIEWS)] if current in VIEWS else VIEWS[0]
                     select(current)
                 elif key == ord("2"):
-                    if current == "wrist_cam":
-                        current = "Third-Cam"
+                    if current == WRIST_CAMERA:
+                        current = THIRD_CAMERA
                         select(current)
                         show_wrist = True
                     else:
@@ -139,7 +132,7 @@ def show(task, initial, control=None, recording=None):
             last = now
             guide = None
             if reset_error:
-                status = "Fix config.json and press R"
+                status = "Fix the configuration and press R"
                 guide = (reset_error, None)
             elif recording:
                 status = recording.label(mode)
@@ -155,8 +148,9 @@ def show(task, initial, control=None, recording=None):
             else:
                 status = f"SO-101 live   {rate} Hz" if control is not None else "Running"
             if recording:
-                recording.mark_target(window, current == "Third-Cam" and not reset_error)
-            inset.update(window, data, show_wrist and current != "wrist_cam")
+                target = task.target if current == THIRD_CAMERA and not reset_error else None
+                draw_target_marker(window, data, target)
+            inset.update(window, data, show_wrist and current != WRIST_CAMERA)
             label = f"{current}   /   {status}"
             shortcuts = "2  wrist     V  camera     F  orbit"
             if not recording:
@@ -222,8 +216,8 @@ def main():
         "--upload", action="store_true", help="Sync saved episodes to Hugging Face without a Leader"
     )
     mode.add_argument("--list-ports", action="store_true", help="List USB serial ports without opening them")
-    parser.add_argument("--port", help="Override the Leader serial port in config.json")
-    parser.add_argument("--leader-id", help="Override the LeRobot calibration ID in config.json")
+    parser.add_argument("--port", help="Override the Leader serial port in robot-config.json")
+    parser.add_argument("--leader-id", help="Override the LeRobot calibration ID in robot-config.json")
     parser.add_argument("--camera", choices=(*VIEWS, "free"))
     parser.add_argument("--dataset-dir", type=Path, help="Local dataset (default outputs/<dataset_name>)")
     parser.add_argument("--local-only", action="store_true", help="Record without contacting Hugging Face")
@@ -266,7 +260,7 @@ def main():
         else:
             print(f"Local recording only: {root}", flush=True)
     try:
-        task = PickyTask()
+        task = PickyTask(ready_pose_loader=load_ready_pose)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if args.render:
@@ -286,7 +280,7 @@ def main():
                     flush=True,
                 )
                 try:
-                    show(task, args.camera or "Third-Cam", control, recording)
+                    show(task, args.camera or THIRD_CAMERA, control, recording)
                 except KeyboardInterrupt:
                     print("Closing the session.", flush=True)
             # Both the serial connection and the last asynchronous writer are closed here.

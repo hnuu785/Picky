@@ -11,10 +11,11 @@ from unittest.mock import Mock, patch
 import mujoco as mj
 import numpy as np
 
+from sim.task import PickyTask
+
 from demonstrations import FPS, TOYS, goal_vector, instruction, saved_counts
 from recording import Recording, choose_target, load_target_toy
 from settings import read_config
-from task import PickyTask
 from teleop import Teleop
 
 

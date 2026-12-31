@@ -1,20 +1,23 @@
 """SO-101 pick and place, with an optional target-only delivery check."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 
-from settings import load_ready_pose, set_ready_pose
+from .robot import JOINTS, set_ready_pose
 
 SCENE = Path(__file__).with_name("scene.xml")
 HOLD_SECONDS = 0.30
 
 
 class PickyTask:
-    def __init__(self):
+    def __init__(self, ready_pose_loader: Callable[[mj.MjModel], np.ndarray] | None = None):
+        """Use the scene keyframe unless the caller supplies a ready pose loader."""
         self.model = mj.MjModel.from_xml_path(str(SCENE))
         self.data = mj.MjData(self.model)
+        self.ready_pose_loader = ready_pose_loader
         self.toys = {
             int(self.model.jnt_bodyid[j]): self.model.body(int(self.model.jnt_bodyid[j])).name
             for j, kind in enumerate(self.model.jnt_type)
@@ -28,10 +31,14 @@ class PickyTask:
         self.reset()
 
     def reset(self):
-        # Validate edits before discarding the current episode.
-        self.ready_pose = load_ready_pose(self.model)
+        # Read any caller settings before discarding the current episode.
+        angles = self.ready_pose_loader(self.model) if self.ready_pose_loader is not None else None
         mj.mj_resetDataKeyframe(self.model, self.data, self.model.key("ready").id)
-        set_ready_pose(self.data, self.ready_pose)
+        if angles is None:
+            self.ready_pose = np.array([self.data.joint(name).qpos[0] for name in JOINTS])
+        else:
+            self.ready_pose = angles
+            set_ready_pose(self.data, angles)
         mj.mj_forward(self.model, self.data)
         self.since = {}
         self.target = None

@@ -13,7 +13,7 @@ def main() -> None:
     parser.add_argument("--robot", action="store_true", help="Also check LeRobot and device dependencies.")
     args = parser.parse_args()
 
-    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    load_dotenv(Path(__file__).resolve().parents[3] / ".env")
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         parser.error("Set GEMINI_API_KEY in the project .env or in your shell.")

@@ -9,8 +9,9 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
+from sim.task import PickyTask
+
 from main import show
-from task import PickyTask
 from teleop import JOINTS, Teleop, load_leader_config, open_leader, resolve_port
 
 
@@ -21,8 +22,8 @@ def action(*values):
 class TestLeaderConfig(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
-        self.path = Path(directory) / "config.json"
-        self.enterContext(patch("settings.CONFIG_PATH", self.path))
+        self.path = Path(directory) / "robot-config.json"
+        self.enterContext(patch("settings.ROBOT_CONFIG_PATH", self.path))
 
     def test_config_and_independent_overrides(self):
         self.path.write_text('{"port": "/dev/cu.usbmodem123", "leader_id": "test_arm"}')

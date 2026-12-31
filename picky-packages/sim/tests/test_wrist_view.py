@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 import mujoco as mj
 import numpy as np
 
-from wrist_view import WristInset, inset_rect
+from sim.wrist_view import WristInset, inset_rect
 
 
 class TestWristView(unittest.TestCase):
@@ -27,7 +27,7 @@ class TestWristView(unittest.TestCase):
         self.assertIsNone(inset_rect(None))
         self.assertIsNone(inset_rect(mj.MjrRect(0, 0, 0, 0)))
 
-    @patch("wrist_view.mj.Renderer")
+    @patch("sim.camera.mj.Renderer")
     def test_pause_resize_hide_and_reset(self, make):
         renderer = make.return_value
         renderer.render.return_value = np.full((480, 640, 3), 127, dtype=np.uint8)

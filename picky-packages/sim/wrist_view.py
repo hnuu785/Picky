@@ -6,6 +6,8 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
+from .camera import WRIST_CAMERA, observation_renderer
+
 
 def inset_rect(viewport):
     """Fit a 4:3 image into the top right, leaving room for the collection bin."""
@@ -58,10 +60,10 @@ class WristInset:
         if frame == self.last_frame:
             return
         if self.renderer is None:
-            self.renderer = self.worker.submit(mj.Renderer, self.model, height=480, width=640).result()
+            self.renderer = self.worker.submit(observation_renderer, self.model).result()
         # Snapshot the scene on the physics thread. Only the worker renders it,
         # with at most one frame in flight so slow draws never queue up.
-        self.renderer.update_scene(data, camera="wrist_cam")
+        self.renderer.update_scene(data, camera=WRIST_CAMERA)
         self.pending = self.worker.submit(self._render, rect)
         self.last_frame = frame
 

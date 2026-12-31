@@ -1,7 +1,7 @@
 -r picky-be/requirements.txt
 google-genai==3.6.1
-# picky-act catches httpx errors from this Hugging Face Hub version.
+# The ACT recorder catches httpx errors from this Hugging Face Hub version.
 huggingface-hub==1.33.0
-mujoco==4.0.1
 python-dotenv==1.2.4
+-e ./picky-packages/sim
 lerobot[core_scripts,feetech] @ git+https://github.com/huggingface/lerobot.git@c2a086e24fa20911bf060ee5cffbc0e1dbfd96ad

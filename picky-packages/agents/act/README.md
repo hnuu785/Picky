@@ -1,18 +1,18 @@
 # Picky ACT
 
-SO-101이 봉제인형 12개 중 하나를 오른쪽 위 수거함으로 옮기는 MuJoCo 환경입니다. 인형은 모양이 고정된 Rigid Body(강체)입니다. 실물 SO-101 Leader(조작용 로봇 팔)로 MuJoCo의 Follower(추종 로봇 팔)를 움직일 수 있습니다. 연습 모드에서는 아무 인형이나 옮기면 됩니다. `--record`에서는 목표를 무작위로 뽑거나 한 종류로 고정하고, 목표 인형만 수거함에 넣은 시연을 ACT와 SmolVLA 학습용으로 저장합니다.
+[`sim`](../../sim/README.md)의 MuJoCo 작업대를 실행하고 시연을 녹화하는 도구입니다. 실물 SO-101 Leader(조작용 로봇 팔)로 MuJoCo의 Follower(추종 로봇 팔)를 움직일 수 있습니다. 연습 모드에서는 아무 인형이나 옮기면 됩니다. `--record`에서는 목표를 무작위로 뽑거나 한 종류로 고정하고, 목표 인형만 수거함에 넣은 시연을 ACT와 Smol-VLA 학습용으로 저장합니다.
 
 ## 실행
 
-기존 Picky 저장소의 Conda 환경에서 다음과 같이 실행합니다. 변환된 파일을 함께 제공하므로 다시 내려받을 필요가 없습니다.
+[저장소 설치 안내](../../../README.md#저장소와-picky-환경-준비)에 따라 `picky` 환경을 설치하거나 갱신한 뒤 저장소 루트에서 실행합니다.
 
 ```sh
 conda activate picky
-cd picky-act
+cd picky-packages/agents/act
 python main.py
 ```
 
-macOS에서는 실행기가 같은 환경의 `mjpython`으로 자동 전환합니다. 첫 화면은 일시 정지 상태입니다. 키보드를 영문으로 설정하고 MuJoCo 창에 포커스를 둡니다.
+macOS에서 MuJoCo 창을 여는 모드는 같은 환경의 `mjpython`으로 자동 전환합니다. 기본 실행은 일시 정지 상태로, `--teleop`과 `--record`는 Leader(조작용 로봇 팔) 자세 정렬 화면으로 시작합니다. 키보드를 영문으로 설정하고 MuJoCo 창에 포커스를 둡니다.
 
 | 키 | 동작 |
 | --- | --- |
@@ -29,22 +29,16 @@ python main.py --render
 python -m unittest -v
 ```
 
-`python main.py --camera Third-Cam`으로 Leader 없이도 Picture-in-Picture(화면 속 화면) 배치를 확인할 수 있습니다. `--render`는 두 화면을 합치지 않고 다섯 시점을 각각 1600 × 1200으로 렌더링해 `outputs/`에 저장합니다. 테스트는 창을 열지 않습니다. 검증한 환경은 Python 3.12, MuJoCo 4.0.1, NumPy 2.2.6, Pillow 12.3.0입니다.
+`python main.py --camera Third-Cam`으로 Leader 없이도 Picture-in-Picture(화면 속 화면) 배치를 확인할 수 있습니다. `--render`는 두 화면을 합치지 않고 다섯 시점을 각각 1600 × 1200으로 렌더링해 `outputs/`에 저장합니다. `unittest`는 조작, 녹화, Dataset(데이터셋) 저장과 동기화 흐름을 검사합니다. 물리와 카메라에 대한 테스트는 [sim 안내](../../sim/README.md#검증)를 참고합니다.
 
 ## SO-101 Teleoperation(원격 조작)
 
-[config.json](config.json)에서 SO-101 Leader의 USB Serial Port(직렬 포트), Calibration ID(보정 파일 이름), 가상 Follower의 Ready Pose(준비 자세)를 설정합니다.
+[공통 로봇 설정](../robot-config.json)에서 SO-101 Leader의 USB Serial Port(직렬 포트), Calibration ID(보정 파일 이름), 가상 Follower의 Ready Pose(준비 자세)를 설정합니다.
 
 ```json
 {
   "port": "/dev/tty.usbmodem5B901500181",
   "leader_id": "pickagent_leader",
-  "target_toy": "random",
-  "huggingface": {
-    "username": "",
-    "dataset_name": "picky-plush",
-    "private": true
-  },
   "ready_pose_deg": {
     "shoulder_pan": -5,
     "shoulder_lift": -80,
@@ -56,7 +50,7 @@ python -m unittest -v
 }
 ```
 
-- `port`에는 `picky-act`에서 `python main.py --list-ports`로 확인한 장치 경로 전체를 입력합니다. `null`로 설정하면 USB 포트가 하나일 때 자동 선택합니다.
+- `port`에는 `picky-packages/agents/act`에서 `python main.py --list-ports`로 확인한 장치 경로 전체를 입력합니다. `null`로 설정하면 USB 포트가 하나일 때 자동 선택합니다.
 - `leader_id`에는 해당 Leader의 LeRobot 보정 파일 이름에서 `.json`을 빼고 입력합니다.
 - `ready_pose_deg`의 여섯 값은 모두 Degree(도) 단위입니다. `gripper`도 MuJoCo 집게 각도를 입력합니다. 기본값 23°는 LeRobot의 0~100 범위에서 약 30에 해당합니다.
 - 준비 자세를 바꾸려면 파일을 저장한 뒤 창에서 `R`을 누릅니다. 각도가 허용 범위를 벗어나면 설정을 수정하고 다시 `R`을 누릅니다. 포트나 ID를 바꾼 경우에는 다시 실행합니다.
@@ -65,7 +59,7 @@ SO-101 Leader에 전원과 USB를 연결하고 저장소 루트에서 실행합�
 
 ```sh
 conda activate picky
-cd picky-act
+cd picky-packages/agents/act
 python main.py --teleop
 ```
 
@@ -77,7 +71,7 @@ LeRobot의 기존 보정값과 모터의 보정값이 일치할 때만 Leader의
 
 1. 연결 직후와 `R`로 초기화한 직후에는 Follower가 준비 자세에서 기다립니다. 이때 실물 Leader만 손으로 움직입니다.
 2. 왼쪽 위에서 `Now`(현재 각도)를 `Goal`(목표 각도)에 맞춥니다. `Move`(남은 각도)는 목표에서 현재 값을 뺀 값입니다. 양수면 각도를 키우고 음수면 줄입니다. 집게는 MuJoCo 각도로 환산해 표시합니다.
-3. 각 관절의 차이가 ±5° 이내이면 `OK`가 뜹니다. 여섯 관절을 맞춘 뒤 `P`로 추종을 시작합니다. `OK`는 참고 표시이며 차이가 커도 `P`를 누르면 현재 Leader 자세를 따라갑니다. 왼쪽 아래 `SO-101 live` 옆에는 입력 빈도가 표시됩니다.
+3. 각 관절의 차이가 ±5° 이내이면 `OK`가 뜹니다. 여섯 관절을 맞춘 뒤 `P`로 추종을 시작합니다. `OK`는 참고 표시이며 차이가 커도 `P`를 누르면 현재 Leader 자세를 따라갑니다. `--teleop`에서는 왼쪽 아래 `SO-101 live` 옆에 입력 빈도가 표시됩니다.
 4. `--teleop`에서 `P`는 추종만 시작합니다. 시연을 저장하려면 `--record`로 실행합니다.
 
 - `2`로 손목 화면을 숨기거나 다시 켭니다. 상단 시점에서 `V`를 한 번 누르면 손목 화면이 커지고, 이때 `2`를 누르면 두 화면이 다시 함께 표시됩니다. `F`는 자유 시점입니다.
@@ -85,7 +79,7 @@ LeRobot의 기존 보정값과 모터의 보정값이 일치할 때만 Leader의
 - 인형을 수거함에 넣어 성공하면 자동으로 멈춥니다. `R`로 초기화한 뒤 Leader를 다시 맞추고 `P`로 시작합니다.
 - 창을 닫으면 연결이 종료됩니다. USB 통신이 끊어지면 원인을 출력하고 종료합니다.
 
-이번 실행에만 다른 값을 쓰려면 `--port`나 `--leader-id`를 지정합니다. 지정한 항목만 `config.json`보다 우선합니다. 처음부터 손목 시점으로 보려면 `--camera wrist_cam`을 추가합니다.
+이번 실행에만 다른 값을 쓰려면 `--port`나 `--leader-id`를 지정합니다. 지정한 항목만 `robot-config.json`보다 우선합니다. 처음부터 손목 시점으로 보려면 `--camera wrist_cam`을 추가합니다.
 
 ```sh
 python main.py --list-ports
@@ -96,7 +90,7 @@ python main.py --teleop --port /dev/cu.usbmodem1234 --leader-id pickagent_leader
 
 `teleop.py`는 LeRobot의 `get_action()`을 초당 최대 약 60회 호출합니다. 팔 관절 5개의 각도를 Degree(도)에서 Radian(라디안)으로 변환하고, 집게의 0~100 값을 닫힘부터 완전 열림까지의 범위에 대응시킵니다. 물리 계산마다 목표값의 변화 속도를 제한해 MuJoCo의 `data.ctrl`에 적용합니다. 접촉과 중력에 따라 실제 시뮬레이션 자세는 목표와 달라질 수 있습니다.
 
-## ACT와 SmolVLA 시연 수집
+## ACT와 Smol-VLA 시연 수집
 
 ### 목표 인형 선택
 
@@ -118,10 +112,10 @@ python main.py --teleop --port /dev/cu.usbmodem1234 --leader-id pickagent_leader
 
 ### 녹화 절차
 
-`picky-act`에서 보정된 SO-101 Leader를 연결한 뒤 실행합니다. [requirements.txt](../requirements.txt)에 고정된 LeRobot과 함께 설치되는 Hugging Face Datasets를 사용합니다.
+`picky-packages/agents/act`에서 보정된 SO-101 Leader를 연결한 뒤 실행합니다. 로컬에서만 수집하려면 `--local-only`를 사용합니다. Hub 연결은 [아래 안내](#hugging-face-hub원격-저장소-연결)를 참고합니다.
 
 ```sh
-python main.py --record
+python main.py --record --local-only
 ```
 
 1. 목표를 고정해도 매번 12종을 하나씩 무작위로 쌓습니다. 바구니 안에서 물리적으로 안정된 배치만 씁니다. 목표가 완전히 묻혀 있어도 그 배치로 시작합니다.
@@ -130,7 +124,7 @@ python main.py --record
 4. 목표 하나만 수거함 바닥에서 손을 뗀 채 0.3초간 안정되면 자동으로 멈추고 저장합니다. `Target delivered`(목표 도착)가 뜨면 `Saving`(저장 중)에도 `R`로 다음 시연을 시작할 수 있습니다. 저장이 끝나면 터미널에 `Saved episode`(저장 완료)가 표시됩니다. 창을 닫아도 대기 중인 성공 시연의 저장은 마칩니다.
 5. 다른 인형을 수거함에 놓거나 여러 개를 함께 놓으면 실패로 멈춥니다. 진행 중 `R`을 누르거나 창을 닫아도 미완료 시연은 폐기합니다. 실패한 시연은 성공 횟수에 포함되지 않습니다. `R`로 새 장면을 시작합니다.
 
-기본 경로는 `picky-act/outputs/picky-plush/`입니다. 같은 경로로 다시 실행하면 이전 성공 횟수를 읽고 다음 Episode(에피소드) 번호부터 이어서 저장합니다.
+시연은 `act/outputs/<dataset_name>/`에 저장합니다. `dataset_name`을 생략하면 `picky-plush`를 사용합니다. 같은 경로로 다시 실행하면 이전 성공 횟수를 읽고 다음 Episode(에피소드) 번호부터 이어서 저장합니다. 기존 체크아웃에 이전 위치의 로컬 시연이 남아 있다면 `--dataset-dir`로 해당 디렉터리를 지정할 수 있습니다.
 
 ### Hugging Face Hub(원격 저장소) 연결
 
@@ -142,7 +136,7 @@ python main.py --record
 | `dataset_name` | 기본값은 `picky-plush`입니다. Hub 경로는 `<username>/<dataset_name>`, 로컬 경로는 `outputs/<dataset_name>/`입니다. |
 | `private` | `true`는 비공개, `false`는 공개입니다. 업로드할 때 기존 저장소의 공개 여부도 이 값에 맞춥니다. |
 
-예를 들어 `username`이 `alice`이면 업로드 대상은 `alice/picky-plush`입니다. `private`이 `false`인 상태에서 업로드하면 기존에 올린 모든 영상과 기록도 공개됩니다. Hugging Face Access Token(접근 토큰)은 `config.json`에 넣지 마세요. 처음 한 번 쓰기 권한이 있는 계정으로 로그인합니다. 이미 로그인했거나 `HF_TOKEN` 환경 변수를 사용하는 경우에는 `hf auth whoami`로 계정을 확인하면 됩니다.
+예를 들어 `username`이 `alice`이고 `dataset_name`이 `picky-plush`이면 업로드 대상은 `alice/picky-plush`입니다. `private`이 `false`인 상태에서 업로드하면 기존에 올린 모든 영상과 기록도 공개됩니다. Hugging Face Access Token(접근 토큰)은 `config.json`에 넣지 마세요. 처음 한 번 쓰기 권한이 있는 계정으로 로그인합니다. 이미 로그인했거나 `HF_TOKEN` 환경 변수를 사용하는 경우에는 `hf auth whoami`로 계정을 확인하면 됩니다.
 
 ```sh
 hf auth login
@@ -194,43 +188,14 @@ python check_dataset.py --policies
 python check_dataset.py outputs/trial-01 --policies
 ```
 
-기본 검사는 Hugging Face Datasets로 모든 프레임의 수치와 지시문을 확인하고 LeRobot으로 각 에피소드 양 끝의 두 영상과 Action Chunk(연속 동작 묶음)를 읽습니다. `--policies`는 작은 무작위 초기화 ACT의 Forward/Backward(순전파와 역전파), SmolVLA의 영상, 상태, 동작 입력 변환도 검사합니다. SmolVLA 가중치와 Tokenizer(토큰 변환기)는 불러오지 않습니다.
+검사는 로컬에 저장된 시연을 사용합니다. 경로를 생략하면 `config.json`의 `dataset_name`으로 정한 디렉터리를 읽습니다. 기본 검사는 Hugging Face Datasets로 모든 프레임의 수치와 지시문을 확인하고 LeRobot으로 각 에피소드 양 끝의 두 영상과 Action Chunk(연속 동작 묶음)를 읽습니다. `--policies`는 첫 에피소드에서 작은 무작위 초기화 ACT의 Forward/Backward(순전파와 역전파), Smol-VLA의 영상, 상태, 동작 입력 변환까지 검사합니다. Smol-VLA 가중치와 Tokenizer(토큰 변환기)는 불러오지 않습니다.
 
 ### 학습 시 유의사항
 
 - 한 종류만 집는 ACT를 학습할 때는 해당 인형의 시연만 선택하고 모델 입력에서 `observation.environment_state`를 제외합니다. 학습과 추론 모두 두 카메라 영상과 관절값만 사용합니다. `target_toy`는 수집 목표만 정하므로 학습 입력은 별도로 설정해야 합니다. 경계 상자와 목표 정보는 Dataset에 그대로 저장됩니다.
-- SmolVLA는 영어 `task`와 두 카메라, 관절값을 사용합니다. `lerobot/smolvla_base`로 Fine-tuning(미세 조정)할 때는 `--rename_map='{"observation.images.third_cam":"observation.images.camera1","observation.images.wrist_cam":"observation.images.camera2"}'`로 입력 이름을 맞춥니다.
-- 로컬 학습용 LeRobot 설정은 `--dataset.repo_id=local/picky-plush --dataset.root=outputs/picky-plush --dataset.video_backend=pyav`입니다. 학습 환경에서는 `picky`를 활성화한 뒤 저장소 루트에서 아래 명령을 실행해 같은 LeRobot commit(커밋)의 `training`과 `smolvla` 의존성을 추가합니다. 수집과 검증에는 사전 학습 모델이 필요하지 않습니다.
+- Smol-VLA는 영어 `task`와 두 카메라, 관절값을 사용합니다. `lerobot/smolvla_base`로 Fine-tuning(미세 조정)할 때는 `--rename_map='{"observation.images.third_cam":"observation.images.camera1","observation.images.wrist_cam":"observation.images.camera2"}'`로 입력 이름을 맞춥니다.
+- 로컬 Dataset 이름이 `picky-plush`라면 저장소 루트에서 `--dataset.repo_id=local/picky-plush --dataset.root=picky-packages/agents/act/outputs/picky-plush --dataset.video_backend=pyav`를 사용합니다. 다른 이름이나 저장 경로를 썼다면 Dataset ID와 경로를 해당 값으로 바꿉니다. 학습 환경에서는 `picky`를 활성화한 뒤 저장소 루트에서 아래 명령을 실행해 같은 LeRobot commit(커밋)의 `training`과 `smolvla` 의존성을 추가합니다.
 
   ```sh
   python -m pip install -r requirements.txt "lerobot[training,smolvla] @ git+https://github.com/huggingface/lerobot.git@c2a086e24fa20911bf060ee5cffbc0e1dbfd96ad"
   ```
-
-## 배치와 성공 기준
-
-- 로봇 베이스 중심이 원점입니다. 바구니 방향은 +Y, 로봇의 오른쪽은 +X, 높이는 +Z입니다.
-- 전체 외곽은 220 × 220 mm입니다. L자형 바구니 벽은 70 mm, 바닥이 막힌 수거함 벽은 113 mm 높이입니다. 수거함의 안쪽 폭과 깊이는 각 96 mm입니다.
-- 인형별 가장 긴 치수는 78~95 mm입니다. 각 인형은 자유롭게 움직이며 여러 개의 Convex Hull(볼록 껍질)로 충돌을 계산합니다. 질량과 마찰은 시뮬레이션용 가정값입니다.
-- `Third-Cam`은 로봇 오른쪽 앞 삼각대의 높이 650 mm에서 바구니 쪽을 내려다봅니다. 수직 아래 방향에서 20° 기울여 로봇이 화면 아래쪽에, 수거함이 오른쪽 위에 보이도록 설정했습니다. 각도를 바꾸려면 `build_scene.py`의 `THIRD_TILT_DEG`를 수정한 뒤 `python build_scene.py`를 실행합니다. `wrist_cam`은 SO-101 손목 움직임을 따릅니다. 삼각대는 외형만 표현하며 충돌은 계산하지 않습니다.
-- `task.py`의 `PickyTask.step()`은 2 ms씩 진행합니다. 인형이 로봇과 떨어져 수거함 바닥에 접촉하고 선속도 25 mm/s 이하, 각속도 1 rad/s 이하인 상태를 연속 0.3초 유지하면 인형 이름을 반환합니다. 그전에는 `None`을 반환합니다. 최초 성공은 `reset()`까지 유지됩니다.
-- 성공 판정은 최종 배치만 확인합니다. 들어 올리는 동작이나 파지 이력은 검사하지 않습니다. 검증은 두 작업 지점의 정적 도달 가능성과 인형별 낙하 판정까지 수행했습니다.
-- `PickyTask.reset()`은 `ready` Keyframe(준비 자세)에서 인형 배치를 복원하고 `config.json`의 최신 관절 각도를 적용합니다. `scene.xml`을 직접 사용하는 경우에는 `python build_scene.py`로 변경한 각도를 파일에 반영하고 `ready`를 불러옵니다.
-
-## 파일과 재생성
-
-- `assets/source/`에는 원본 GLB 12개가 있습니다.
-- `assets/plush/`에는 인형별 OBJ, MTL, PNG, MuJoCo 재질과 충돌 형상을 담은 `materials.xml`이 있습니다. `catalog.json`에 원본 크기와 출처를 기록했습니다.
-- `assets/so101/`에는 MuJoCo Menagerie 원본 모델, STL, 문서와 라이선스가 있습니다.
-- `build_scene.py`의 `DROPS`에서 인형 크기와 초기 낙하 위치를, 상단의 상수에서 배치를 조정합니다. `python build_scene.py`로 `scene.xml`을 다시 만듭니다. 생성 중에는 벽을 임시로 높여 인형을 쌓고, 실제 높이로 돌려놓은 뒤 물리 시뮬레이션으로 안정화합니다. 실행할 때는 저장된 초기 장면을 복원합니다.
-
-아래 명령은 원본이나 변환 결과를 다시 만들 때만 필요합니다. 내려받기 스크립트는 이미 존재하는 원본을 건너뜁니다. 변환은 별도 환경에서 V-HACD(볼록 분해)를 수행합니다.
-
-```sh
-python tools/download.py
-uv run --python 3.12 --with vhacdx==0.1.1 --with numpy --with pillow python tools/convert.py
-python build_scene.py
-python -m unittest -v
-python main.py --render
-```
-
-출처와 수정 내용은 [CREDITS.md](CREDITS.md)에 정리했습니다.

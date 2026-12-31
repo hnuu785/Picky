@@ -5,8 +5,8 @@ import unittest
 import mujoco as mj
 import numpy as np
 
-from pile import randomize_pile
-from task import PickyTask
+from sim.pile import randomize_pile
+from sim.task import PickyTask
 
 
 class TestPile(unittest.TestCase):
