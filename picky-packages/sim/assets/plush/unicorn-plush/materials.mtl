@@ -1,0 +1,31 @@
+newmtl unicorn-plush_Plush_White
+Kd 1 1 1
+map_Kd Plush_White.png
+
+newmtl unicorn-plush_Plush_Pink
+Kd 1 1 1
+map_Kd Plush_Pink.png
+
+newmtl unicorn-plush_Felt_Gold
+Kd 0.87843137 0.69019608 0.29019608
+
+newmtl unicorn-plush_Yarn_Pink
+Kd 0.94117647 0.62745098 0.75294118
+
+newmtl unicorn-plush_Yarn_Blue
+Kd 0.56470588 0.75294118 0.94117647
+
+newmtl unicorn-plush_Yarn_Yellow
+Kd 0.96470588 0.84705882 0.43921569
+
+newmtl unicorn-plush_Yarn_Purple
+Kd 0.69019608 0.56470588 0.87843137
+
+newmtl unicorn-plush_Eye_Black
+Kd 0.047058824 0.047058824 0.050980392
+
+newmtl unicorn-plush_Eye_Shine
+Kd 1 1 1
+
+newmtl unicorn-plush_Thread
+Kd 0.16470588 0.10196078 0.070588235

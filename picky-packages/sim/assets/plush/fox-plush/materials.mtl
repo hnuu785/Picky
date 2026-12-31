@@ -1,0 +1,24 @@
+newmtl fox-plush_Plush_Cream
+Kd 1 1 1
+map_Kd Plush_Cream.png
+
+newmtl fox-plush_Plush_White
+Kd 1 1 1
+map_Kd Plush_White.png
+
+newmtl fox-plush_Plush_Black
+Kd 1 1 1
+map_Kd Plush_Black.png
+
+newmtl fox-plush_Plush_Orange
+Kd 1 1 1
+map_Kd Plush_Orange.png
+
+newmtl fox-plush_Eye_Black
+Kd 0.047058824 0.047058824 0.050980392
+
+newmtl fox-plush_Eye_Shine
+Kd 1 1 1
+
+newmtl fox-plush_Thread
+Kd 0.16470588 0.10196078 0.070588235

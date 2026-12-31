@@ -1,0 +1,26 @@
+newmtl giant-teddy-bear_Plush_Tan
+Kd 1 1 1
+map_Kd Plush_Tan.png
+
+newmtl giant-teddy-bear_Plush_Cream
+Kd 1 1 1
+map_Kd Plush_Cream.png
+
+newmtl giant-teddy-bear_Fur_Tuft
+Kd 0.60392157 0.41568627 0.25882353
+
+newmtl giant-teddy-bear_Eye_Black
+Kd 0.047058824 0.047058824 0.050980392
+
+newmtl giant-teddy-bear_Eye_Shine
+Kd 1 1 1
+
+newmtl giant-teddy-bear_Thread
+Kd 0.16470588 0.10196078 0.070588235
+
+newmtl giant-teddy-bear_Ribbon_Red
+Kd 0.75294118 0.14117647 0.17254902
+
+newmtl giant-teddy-bear_Heart_Red
+Kd 1 1 1
+map_Kd Heart_Red.png

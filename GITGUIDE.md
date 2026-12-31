@@ -15,11 +15,7 @@ cd Picky
 git switch develop
 ```
 
-`develop`으로 이동한 뒤, 해당 브랜치에 기록된 버전의 LeRobot을 받습니다.
-
-```sh
-git submodule update --init --recursive
-```
+`develop`으로 이동한 뒤 [설치 안내](README.md#저장소와-picky-환경-준비)에 따라 `picky` 환경을 만들거나 갱신합니다. LeRobot은 해당 브랜치의 `requirements.txt`에 고정된 commit(커밋)에서 설치됩니다.
 
 `origin`은 clone할 때 등록되는 GitHub 원격 저장소의 이름입니다.
 
@@ -91,9 +87,9 @@ git pull --rebase origin develop
 
 `git pull --rebase origin develop`로도 충돌을 해결하지 못했다면 **push를 중단합니다.** 현재 브랜치와 같은 이름의 브랜치가 GitHub에 있다면, 로컬에서 시도한 병합이나 rebase를 버리고 원격 상태로 복원하는 것을 권장합니다.
 
-1. `git status`로 상태를 확인합니다. Rebase가 진행 중이면 `git rebase --abort`로, 병합이 진행 중이면 `git merge --abort`로 취소합니다. 충돌을 해결하며 편집한 파일을 남기려면 취소 전에 따로 복사합니다. [Git rebase 문서](https://git-scm.com/docs/git-rebase) · [Git merge 문서](https://git-scm.com/docs/git-merge)
+1. `git status`로 상태를 확인합니다. Rebase가 진행 중이면 `git rebase --abort`로, 병합이 진행 중이면 `git merge --abort`로 취소합니다. 충돌을 해결하며 편집한 파일을 남기려면 취소 전에 따로 복사합니다. [Git rebase 문서](https://git-scm.com/docs/git-rebase), [Git merge 문서](https://git-scm.com/docs/git-merge)
 2. `git branch --show-current`로 현재 브랜치 이름을 확인하고 `git fetch origin`으로 최신 원격 상태를 받습니다.
-3. **`git reset --hard`는 미커밋 변경을 버리고, 원격에 올리지 않은 커밋을 현재 브랜치에서 제거합니다.** 남겨야 할 변경은 `git stash push -u`로 보관하고, 로컬 커밋은 `git branch backup/product-search-before-reset`처럼 백업 브랜치로 보관할 수 있습니다. [Git reset 문서](https://git-scm.com/docs/git-reset)
+3. `git reset --hard`는 추적 중인 파일의 미커밋 변경을 버리고 현재 브랜치를 지정한 커밋으로 이동합니다. 보관할 미커밋 변경과 미추적 파일은 `git stash push -u`로, 로컬 커밋은 `git branch backup/product-search-before-reset`처럼 별도 브랜치로 보관할 수 있습니다. `.env`와 시연 영상이 담긴 `outputs/`처럼 Git이 무시하는 파일은 `-u`의 보관 범위 밖이므로 필요한 파일을 따로 복사합니다. [Git reset 문서](https://git-scm.com/docs/git-reset), [Git stash 문서](https://git-scm.com/docs/git-stash)
 
 복원 명령은 `git reset --hard origin/<현재 브랜치명>`입니다. 예를 들어 현재 브랜치가 `feat/product-search`이고 같은 이름의 원격 브랜치가 있다면 아래 명령을 실행합니다.
 

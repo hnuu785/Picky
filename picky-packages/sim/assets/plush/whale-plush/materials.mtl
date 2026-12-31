@@ -1,0 +1,27 @@
+newmtl whale-plush_Plush_White
+Kd 1 1 1
+map_Kd Plush_White.png
+
+newmtl whale-plush_Plush_Pink
+Kd 1 1 1
+map_Kd Plush_Pink.png
+
+newmtl whale-plush_Plush_Blue
+Kd 1 1 1
+map_Kd Plush_Blue.png
+
+newmtl whale-plush_Plush_Mint
+Kd 1 1 1
+map_Kd Plush_Mint.png
+
+newmtl whale-plush_Eye_Black
+Kd 0.047058824 0.047058824 0.050980392
+
+newmtl whale-plush_Eye_Shine
+Kd 1 1 1
+
+newmtl whale-plush_Thread
+Kd 0.16470588 0.10196078 0.070588235
+
+newmtl whale-plush_Seam
+Kd 0.41568627 0.29019608 0.19607843

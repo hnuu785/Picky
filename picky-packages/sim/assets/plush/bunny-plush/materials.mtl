@@ -1,0 +1,26 @@
+newmtl bunny-plush_Plush_White
+Kd 1 1 1
+map_Kd Plush_White.png
+
+newmtl bunny-plush_Plush_Pink
+Kd 1 1 1
+map_Kd Plush_Pink.png
+
+newmtl bunny-plush_Plush_Lilac
+Kd 1 1 1
+map_Kd Plush_Lilac.png
+
+newmtl bunny-plush_Fur_White_Tuft
+Kd 0.94901961 0.93333333 0.90196078
+
+newmtl bunny-plush_Felt_Pink
+Kd 0.90980392 0.62745098 0.65882353
+
+newmtl bunny-plush_Eye_Black
+Kd 0.047058824 0.047058824 0.050980392
+
+newmtl bunny-plush_Eye_Shine
+Kd 1 1 1
+
+newmtl bunny-plush_Thread_Pink
+Kd 0.78431373 0.35294118 0.47058824

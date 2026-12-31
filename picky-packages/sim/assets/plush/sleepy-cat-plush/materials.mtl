@@ -1,0 +1,20 @@
+newmtl sleepy-cat-plush_Plush_White
+Kd 1 1 1
+map_Kd Plush_White.png
+
+newmtl sleepy-cat-plush_Plush_Grey
+Kd 1 1 1
+map_Kd Plush_Grey.png
+
+newmtl sleepy-cat-plush_Plush_Pink
+Kd 1 1 1
+map_Kd Plush_Pink.png
+
+newmtl sleepy-cat-plush_Thread
+Kd 0.16470588 0.10196078 0.070588235
+
+newmtl sleepy-cat-plush_Thread_Pink
+Kd 0.78431373 0.35294118 0.47058824
+
+newmtl sleepy-cat-plush_Seam
+Kd 0.41568627 0.29019608 0.19607843

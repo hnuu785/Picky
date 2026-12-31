@@ -1,0 +1,12 @@
+{
+  "port": "/dev/tty.usbmodem5B901500181",
+  "leader_id": "pickagent_leader",
+  "ready_pose_deg": {
+    "shoulder_pan": -5,
+    "shoulder_lift": -80,
+    "elbow_flex": 20,
+    "wrist_flex": 85,
+    "wrist_roll": -90,
+    "gripper": 23
+  }
+}
