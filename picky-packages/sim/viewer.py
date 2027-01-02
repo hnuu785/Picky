@@ -4,12 +4,77 @@ import os
 import queue
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
+from threading import Event
 
 import mujoco as mj
 
-from .camera import THIRD_CAMERA, VIEWS, WRIST_CAMERA, draw_target_marker, render_views, select_view
+from .camera import (
+    THIRD_CAMERA,
+    WRIST_CAMERA,
+    apply_view_shortcut,
+    draw_target_marker,
+    render_views,
+    select_view,
+    selected_view,
+)
 from .wrist_view import WristInset
+
+
+class SceneViewer:
+    """Show a Picky scene and expose reset requests to its caller."""
+
+    def __init__(self, task):
+        self.task = task
+        self._camera_keys = queue.SimpleQueue()
+        self._reset = Event()
+
+    @contextmanager
+    def open(self):
+        from mujoco import viewer
+
+        with viewer.launch_passive(
+            self.task.model,
+            self.task.data,
+            key_callback=self._on_key,
+            show_left_ui=False,
+            show_right_ui=False,
+        ) as window:
+            with window.lock():
+                select_view(window.cam, self.task.model, THIRD_CAMERA)
+            yield window
+
+    def _on_key(self, key):
+        if key == ord("R"):
+            self._reset.set()
+        elif key in (ord("V"), ord("F")):
+            self._camera_keys.put(key)
+
+    @property
+    def reset_requested(self) -> bool:
+        return self._reset.is_set()
+
+    def take_reset_request(self) -> bool:
+        if not self._reset.is_set():
+            return False
+        self._reset.clear()
+        return True
+
+    @property
+    def has_camera_input(self) -> bool:
+        return not self._camera_keys.empty()
+
+    def show_status(self, window, status):
+        with window.lock():
+            while not self._camera_keys.empty():
+                apply_view_shortcut(window.cam, self.task.model, self._camera_keys.get_nowait())
+            view = selected_view(window.cam, self.task.model)
+        target = self.task.target if view == THIRD_CAMERA else None
+        draw_target_marker(window, self.task.data, target)
+        label = f"{view} / {status}\nV  camera     F  orbit     R  new scene"
+        window.set_texts([(None, mj.mjtGridPos.mjGRID_BOTTOMLEFT, label, None)])
+        window.sync()
 
 
 def use_mjpython(*args):
@@ -64,16 +129,13 @@ def show(task, initial, control=None, recording=None):
             if recording:
                 recording.poll()
             now = time.monotonic()
-            current = (
-                "free"
-                if window.cam.type != mj.mjtCamera.mjCAMERA_FIXED
-                else model.camera(window.cam.fixedcamid).name
-            )
+            current = selected_view(window.cam, model)
             while not keys.empty():
                 key = keys.get_nowait()
-                if key == ord("V"):
-                    current = VIEWS[(VIEWS.index(current) + 1) % len(VIEWS)] if current in VIEWS else VIEWS[0]
-                    select(current)
+                if key in (ord("V"), ord("F")):
+                    with window.lock():
+                        apply_view_shortcut(window.cam, model, key)
+                        current = selected_view(window.cam, model)
                 elif key == ord("2"):
                     if current == WRIST_CAMERA:
                         current = THIRD_CAMERA
@@ -81,9 +143,6 @@ def show(task, initial, control=None, recording=None):
                         show_wrist = True
                     else:
                         show_wrist = not show_wrist
-                elif key == ord("F"):
-                    current = "free"
-                    select(current)
                 elif key == ord("P") and not (task.delivered or task.failure or reset_error):
                     mode = "paused" if mode == "running" else "running"
                     if mode == "running":

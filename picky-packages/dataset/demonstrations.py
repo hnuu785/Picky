@@ -8,36 +8,16 @@ import numpy as np
 
 from sim.camera import CAMERA_HEIGHT as HEIGHT
 from sim.camera import CAMERA_WIDTH as WIDTH
-from sim.camera import capture_observation, observation_renderer
+from sim.camera import ENV_OBSERVATION as ENV
+from sim.camera import THIRD_OBSERVATION as THIRD
+from sim.camera import WRIST_OBSERVATION as WRIST
+from sim.camera import capture_observation, goal_vector, observation_renderer
+from sim.robot import CONTROL_FPS as FPS
 from sim.robot import JOINTS
+from sim.task import TOYS, instruction
 
 DEFAULT_ROOT = Path(__file__).resolve().parent / "outputs" / "picky-plush"
 REPO_ID = "local/picky-plush"
-FPS = 20
-THIRD = "observation.images.third_cam"
-WRIST = "observation.images.wrist_cam"
-ENV = "observation.environment_state"
-
-# The order is part of the dataset schema. Never derive IDs from MuJoCo body order.
-TOYS = (
-    "bunny-plush",
-    "dinosaur-plush",
-    "elephant-plush",
-    "fox-plush",
-    "giant-teddy-bear",
-    "octopus-plush",
-    "panda-plush",
-    "patchwork-teddy-bear",
-    "penguin-plush",
-    "sleepy-cat-plush",
-    "unicorn-plush",
-    "whale-plush",
-)
-
-
-def instruction(name):
-    toy = name.removesuffix("-plush").replace("-", " ")
-    return f"Pick up the {toy} and put it in the collection bin."
 
 
 def features():
@@ -85,17 +65,6 @@ def saved_counts(root):
                 raise ValueError(f"Unexpected task in {root}: {tasks}")
             counts[names[tasks[0]]] += 1
     return counts
-
-
-def goal_vector(bodies, body_id, target_id):
-    """Visible box in top-left image coordinates, visibility bit and stable target ID."""
-    goal = np.zeros(5 + len(TOYS), dtype=np.float32)
-    goal[5 + target_id] = 1
-    y, x = np.nonzero(bodies == body_id)
-    if x.size:
-        height, width = bodies.shape
-        goal[:5] = (x.min() / width, y.min() / height, (x.max() + 1) / width, (y.max() + 1) / height, 1)
-    return goal
 
 
 def save_success(root, model, target, seed, frames, progress, repo_id=REPO_ID):

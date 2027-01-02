@@ -1,11 +1,15 @@
 """Run with python -m unittest -v, without a display or robot hardware."""
 
 import unittest
+from contextlib import nullcontext
+from unittest.mock import Mock, patch
 
 import mujoco as mj
 import numpy as np
 
+from sim.camera import THIRD_CAMERA, VIEWS, apply_view_shortcut, select_view, selected_view
 from sim.task import HOLD_SECONDS, PickyTask
+from sim.viewer import SceneViewer
 
 
 class TestScene(unittest.TestCase):
@@ -37,6 +41,48 @@ class TestScene(unittest.TestCase):
         mj.mj_forward(m, d)
         np.testing.assert_allclose(top.xpos, fixed)
         self.assertGreater(np.linalg.norm(d.cam("wrist_cam").xpos - wrist), 0.01)
+
+    def test_view_shortcuts_cycle_fixed_cameras_and_restore_free_view(self):
+        cam = mj.MjvCamera()
+        select_view(cam, self.model, THIRD_CAMERA)
+        for name in (*VIEWS[2:], *VIEWS[:2]):
+            apply_view_shortcut(cam, self.model, ord("V"))
+            self.assertEqual(selected_view(cam, self.model), name)
+
+        apply_view_shortcut(cam, self.model, ord("F"))
+        self.assertEqual(cam.type, mj.mjtCamera.mjCAMERA_FREE)
+        self.assertEqual(selected_view(cam, self.model), "free")
+        apply_view_shortcut(cam, self.model, ord("V"))
+        self.assertEqual(selected_view(cam, self.model), VIEWS[0])
+
+    def test_scene_viewer_dispatches_camera_keys_and_exposes_one_reset_request(self):
+        window = Mock(cam=mj.MjvCamera())
+        window.lock.side_effect = nullcontext
+        scene_viewer = SceneViewer(self.task)
+        self.task.target = "bunny-plush"
+        with (
+            patch("mujoco.viewer.launch_passive", return_value=nullcontext(window)) as launch,
+            patch("sim.viewer.draw_target_marker") as marker,
+            scene_viewer.open(),
+        ):
+            scene_viewer.show_status(window, "Ready")
+            self.assertEqual(selected_view(window.cam, self.model), THIRD_CAMERA)
+            marker.assert_called_with(window, self.data, "bunny-plush")
+            on_key = launch.call_args.kwargs["key_callback"]
+            on_key(ord("V"))
+            self.assertTrue(scene_viewer.has_camera_input)
+            scene_viewer.show_status(window, "Running")
+            self.assertEqual(selected_view(window.cam, self.model), "wrist_cam")
+            self.assertFalse(scene_viewer.has_camera_input)
+            marker.assert_called_with(window, self.data, None)
+            on_key(ord("F"))
+            on_key(ord("R"))
+            scene_viewer.show_status(window, "Running")
+            self.assertEqual(selected_view(window.cam, self.model), "free")
+            self.assertTrue(scene_viewer.reset_requested)
+            self.assertTrue(scene_viewer.take_reset_request())
+            self.assertFalse(scene_viewer.take_reset_request())
+            self.assertEqual(self.task.target, "bunny-plush")
 
     def test_reachable_above_pile_and_bin(self):
         # Static joint configurations in radians. These do not encode a grasp.

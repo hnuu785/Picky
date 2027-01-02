@@ -6,8 +6,23 @@ import numpy as np
 
 ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
 JOINTS = (*ARM, "gripper")
+CONTROL_FPS = 20
 
 DEFAULT_READY_POSE_DEG = dict(zip(JOINTS, (-5, -80, 20, 85, -90, 23), strict=True))
+
+
+class JointPositionControl:
+    """Apply SO-101 joint targets in radians at the MuJoCo physics rate."""
+
+    def __init__(self, model):
+        self.indices = np.array([model.actuator(name).id for name in JOINTS])
+        self.low, self.high = model.actuator_ctrlrange[self.indices].T
+        self.max_step = model.opt.timestep * np.array([3.5] * len(ARM) + [6.0])
+
+    def apply(self, data, target):
+        # Leave qpos to the contact solver, including when closing on a toy.
+        current = data.ctrl[self.indices]
+        data.ctrl[self.indices] = current + np.clip(target - current, -self.max_step, self.max_step)
 
 
 def ready_pose_from_degrees(model, pose, field="ready_pose_deg"):

@@ -3,10 +3,15 @@
 import mujoco as mj
 import numpy as np
 
+from .task import TOYS
+
 THIRD_CAMERA = "Third-Cam"
 WRIST_CAMERA = "wrist_cam"
 VIEWS = ("overview", THIRD_CAMERA, WRIST_CAMERA, "basket_view", "workcell")
 CAMERA_HEIGHT, CAMERA_WIDTH = 480, 640
+THIRD_OBSERVATION = "observation.images.third_cam"
+WRIST_OBSERVATION = "observation.images.wrist_cam"
+ENV_OBSERVATION = "observation.environment_state"
 
 
 def select_view(cam, model, name):
@@ -21,6 +26,21 @@ def select_view(cam, model, name):
         cam.fixedcamid = model.camera(name).id
 
 
+def selected_view(cam, model):
+    if cam.type == mj.mjtCamera.mjCAMERA_FIXED:
+        return model.camera(cam.fixedcamid).name
+    return "free"
+
+
+def apply_view_shortcut(cam, model, key):
+    if key == ord("V"):
+        current = selected_view(cam, model)
+        index = VIEWS.index(current) + 1 if current in VIEWS else 0
+        select_view(cam, model, VIEWS[index % len(VIEWS)])
+    elif key == ord("F"):
+        select_view(cam, model, "free")
+
+
 def render_views(model, data):
     """Yield a high-resolution RGB image from each named view."""
     with mj.Renderer(model, height=1200, width=1600) as renderer:
@@ -33,13 +53,24 @@ def observation_renderer(model):
     return mj.Renderer(model, height=CAMERA_HEIGHT, width=CAMERA_WIDTH)
 
 
-def capture_observation(renderer, model, data):
-    """Render both RGB cameras and the overhead per-pixel body IDs."""
+def capture_observation(renderer, model, data, *, include_bodies=True):
+    """Render both RGB cameras and optionally the overhead per-pixel body IDs."""
     renderer.update_scene(data, camera=THIRD_CAMERA)
     third = renderer.render()
-    bodies = visible_bodies(renderer, model)
+    bodies = visible_bodies(renderer, model) if include_bodies else None
     renderer.update_scene(data, camera=WRIST_CAMERA)
     return third, renderer.render(), bodies
+
+
+def goal_vector(bodies, body_id, target_id):
+    """Visible box in top-left image coordinates, visibility bit and stable target ID."""
+    goal = np.zeros(5 + len(TOYS), dtype=np.float32)
+    goal[5 + target_id] = 1
+    y, x = np.nonzero(bodies == body_id)
+    if x.size:
+        height, width = bodies.shape
+        goal[:5] = (x.min() / width, y.min() / height, (x.max() + 1) / width, (y.max() + 1) / height, 1)
+    return goal
 
 
 def visible_bodies(renderer, model):

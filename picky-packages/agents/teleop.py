@@ -4,7 +4,7 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from sim.robot import ARM, JOINTS
+from sim.robot import JOINTS, JointPositionControl
 
 from .settings import read_robot_config
 
@@ -72,14 +72,12 @@ def open_leader(port, leader_id):
         leader.bus.disconnect(disable_torque=False)
 
 
-class Teleop:
+class Teleop(JointPositionControl):
     """Map the leader by joint name and slew position targets at the physics rate."""
 
     def __init__(self, model, leader):
+        super().__init__(model)
         self.leader = leader
-        self.indices = np.array([model.actuator(name).id for name in JOINTS])
-        self.low, self.high = model.actuator_ctrlrange[self.indices].T
-        self.max_step = model.opt.timestep * np.array([3.5] * len(ARM) + [6.0])
         self.measured = None
         self.target = None
 
@@ -105,7 +103,4 @@ class Teleop:
         return "\n".join(("Joint (deg)", *JOINTS)), "\n".join(rows)
 
     def apply(self, data, target=None):
-        # Leave qpos to the contact solver, including when closing on a toy.
-        current = data.ctrl[self.indices]
-        goal = self.target if target is None else target
-        data.ctrl[self.indices] = current + np.clip(goal - current, -self.max_step, self.max_step)
+        super().apply(data, self.target if target is None else target)

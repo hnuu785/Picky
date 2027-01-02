@@ -1,4 +1,4 @@
-"""Drop the twelve toys into a new L-shaped pile before each demonstration."""
+"""Generate stable toy piles for the Picky scene."""
 
 import mujoco as mj
 import numpy as np
@@ -93,3 +93,9 @@ def randomize_pile(task, rng):
         mj.mj_forward(model, task.data)
         return
     raise RuntimeError("Could not settle all 12 toys inside the basket. Check ready_pose_deg and retry.")
+
+
+def reset_pile(task, seed):
+    """Reset physics and the ready pose, then generate a pile from the scene seed."""
+    task.reset()
+    randomize_pile(task, np.random.default_rng(seed))

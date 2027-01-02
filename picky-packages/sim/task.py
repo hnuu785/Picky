@@ -11,6 +11,27 @@ from .robot import JOINTS, set_ready_pose
 SCENE = Path(__file__).with_name("scene.xml")
 HOLD_SECONDS = 0.30
 
+# The order defines the target IDs stored in the dataset and used by policies.
+TOYS = (
+    "bunny-plush",
+    "dinosaur-plush",
+    "elephant-plush",
+    "fox-plush",
+    "giant-teddy-bear",
+    "octopus-plush",
+    "panda-plush",
+    "patchwork-teddy-bear",
+    "penguin-plush",
+    "sleepy-cat-plush",
+    "unicorn-plush",
+    "whale-plush",
+)
+
+
+def instruction(name):
+    toy = name.removesuffix("-plush").replace("-", " ")
+    return f"Pick up the {toy} and put it in the collection bin."
+
 
 class PickyTask:
     def __init__(self, ready_pose_loader: Callable[[mj.MjModel], np.ndarray] | None = None):

@@ -2,6 +2,18 @@
 
 [`sim`](../../sim/README.md)의 MuJoCo 작업대를 확인하고, 실물 SO-101 Leader(조작용 로봇 팔)로 가상 Follower(추종 로봇 팔)를 움직일 수 있습니다. 시연은 [dataset](../../dataset/README.md)에서 수집합니다.
 
+## ACT inference
+
+Picky 시연으로 학습한 ACT checkpoint의 경로를 지정하고 저장소 루트에서 실행합니다.
+
+```sh
+conda activate picky
+python picky-packages/agents/act/inference.py \
+  --checkpoint picky-packages/agents/act/outputs/train/picky-2/checkpoints/last
+```
+
+시작 배치, 실행 시간, device는 [MuJoCo 공통 옵션](../README.md#mujoco-inference)으로 조절합니다.
+
 ## 실행
 
 [저장소 설치 안내](../../../README.md#저장소와-picky-환경-준비)에 따라 `picky` 환경을 설치하거나 갱신한 뒤 저장소 루트에서 실행합니다.

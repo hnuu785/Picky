@@ -5,7 +5,7 @@ import unittest
 import mujoco as mj
 import numpy as np
 
-from sim.pile import randomize_pile
+from sim.pile import reset_pile
 from sim.task import PickyTask
 
 
@@ -16,8 +16,7 @@ class TestPile(unittest.TestCase):
         sizes = model.geom_size.copy()
         starts = []
         for seed in (0, 1, 0):
-            task.reset()
-            randomize_pile(task, np.random.default_rng(seed))
+            reset_pile(task, seed)
             self.assertIs(task.data, data)
             self.assertEqual(data.time, 0)
             np.testing.assert_array_equal(data.qvel, 0)
