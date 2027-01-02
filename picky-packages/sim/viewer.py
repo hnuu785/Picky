@@ -65,7 +65,7 @@ class SceneViewer:
     def has_camera_input(self) -> bool:
         return not self._camera_keys.empty()
 
-    def show_status(self, window, status):
+    def show_status(self, window, status, *, activity: str | None = None):
         with window.lock():
             while not self._camera_keys.empty():
                 apply_view_shortcut(window.cam, self.task.model, self._camera_keys.get_nowait())
@@ -73,7 +73,10 @@ class SceneViewer:
         target = self.task.target if view == THIRD_CAMERA else None
         draw_target_marker(window, self.task.data, target)
         label = f"{view} / {status}\nV  camera     F  orbit     R  new scene"
-        window.set_texts([(None, mj.mjtGridPos.mjGRID_BOTTOMLEFT, label, None)])
+        texts = [(None, mj.mjtGridPos.mjGRID_BOTTOMLEFT, label, None)]
+        if activity is not None:
+            texts.append((None, mj.mjtGridPos.mjGRID_TOPLEFT, activity, None))
+        window.set_texts(texts)
         window.sync()
 
 

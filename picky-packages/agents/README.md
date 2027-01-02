@@ -5,7 +5,7 @@
 | 폴더 | 현재 역할 |
 | --- | --- |
 | [`act/`](act/README.md) | ACT와 SO-101 Teleoperation(원격 조작) |
-| [`gpt/`](gpt/README.md) | GPT 연동을 위한 디렉터리 |
+| [`gpt/`](gpt/README.md) | GPT-6.3 Astra Direct Policy와 MuJoCo inference |
 | [`gemini/`](gemini/README.md) | Gemini Robotics ER 2 클라이언트 초기화 |
 | [`smolvla/`](smolvla/README.md) | SmolVLA |
 

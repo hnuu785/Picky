@@ -14,10 +14,10 @@ DEFAULT_READY_POSE_DEG = dict(zip(JOINTS, (-5, -80, 20, 85, -90, 23), strict=Tru
 class JointPositionControl:
     """Apply SO-101 joint targets in radians at the MuJoCo physics rate."""
 
-    def __init__(self, model):
+    def __init__(self, model, *, arm_speed_rad_s: float = 3.5, gripper_speed_rad_s: float = 6.0):
         self.indices = np.array([model.actuator(name).id for name in JOINTS])
         self.low, self.high = model.actuator_ctrlrange[self.indices].T
-        self.max_step = model.opt.timestep * np.array([3.5] * len(ARM) + [6.0])
+        self.max_step = model.opt.timestep * np.array([arm_speed_rad_s] * len(ARM) + [gripper_speed_rad_s])
 
     def apply(self, data, target):
         # Leave qpos to the contact solver, including when closing on a toy.
