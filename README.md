@@ -51,17 +51,21 @@ docker compose up --build --wait
 
 종료하려면 저장소 루트에서 `docker compose stop`을 실행합니다.
 
-## 구성
+## 저장소 구조
 
-| 경로 | 역할 | 실행 환경 |
-| --- | --- | --- |
-| `picky-fe/` | 웹 화면과 `/api` 요청 전달 | Next.js, Node.js 24, npm |
-| `picky-be/` | API 서버 | FastAPI, Python 3.12 |
-| [`picky-packages/agents/`](picky-packages/agents/README.md) | ACT, GPT, Gemini, SmolVLA의 모델별 코드와 문서, SO-101 공통 설정 | Conda `picky` |
-| [`picky-packages/dataset/`](picky-packages/dataset/README.md) | 시연 수집, Dataset(데이터셋) 저장 및 공통 검증, Hugging Face Hub 동기화 | Python 패키지 `dataset` |
-| [`picky-packages/sim/`](picky-packages/sim/README.md) | MuJoCo 장면과 에셋, 물리, 카메라, 성공 판정 | Python 패키지 `sim` |
-
-시연 수집과 저장은 [dataset](picky-packages/dataset/README.md)에서 진행합니다. 소프트웨어 조작 방법은 [ACT 안내](picky-packages/agents/act/README.md), 장비와 준비 자세는 [공통 로봇 설정](picky-packages/agents/robot-config.json)에서 확인할 수 있습니다.
+```text
+Picky/
+├── picky-fe/              # 사용자 요청 화면
+├── picky-be/              # API 서버
+└── picky-packages/
+    ├── agents/            # 모델별 추론 코드와 공통 로봇 설정
+    │   ├── act/           # ACT
+    │   ├── smolvla/       # SmolVLA
+    │   ├── gpt/          # Astranomy Direct Policy 실험
+    │   └── gemini/       # Gemini 연동
+    ├── sim/              # MuJoCo 장면, 카메라, 관절 제어, 성공 판정
+    └── dataset/          # 시연 수집, 저장, 검증
+```
 
 ## Agent와 MuJoCo
 
@@ -78,6 +82,8 @@ python picky-packages/agents/gemini/main.py
 ```
 
 Agent 명령은 클라이언트 초기화 결과를 출력한 뒤 종료합니다. `--robot`을 붙이면 LeRobot과 카메라, Serial(직렬 통신)용 Python 모듈도 불러옵니다. 두 실행 모두 `GEMINI_API_KEY`가 필요합니다.
+
+시연 수집과 저장은 [dataset](picky-packages/dataset/README.md)에서 진행합니다. 소프트웨어 조작 방법은 [ACT 안내](picky-packages/agents/act/README.md), 장비와 준비 자세는 [공통 로봇 설정](picky-packages/agents/robot-config.json)에서 확인할 수 있습니다.
 
 ## 웹과 API 소스 수정
 
